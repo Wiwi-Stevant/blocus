@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+migration/node_modules/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+.netlify/
+
+# Supabase local state
+supabase/.temp/
+
+# Migration exports and generated reports
+*-rtdb-state-export.json
+migration/import-report.json
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs and caches
+*.log
+npm-debug.log*
+.cache/

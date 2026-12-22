@@ -1,0 +1,7 @@
+{
+  "name": "blocus-supabase-migration",
+  "private": true,
+  "type": "module",
+  "scripts": { "import": "node import-firebase.mjs ../blocus-c15ff-default-rtdb-state-export.json" },
+  "dependencies": { "@supabase/supabase-js": "^2.0.0" }
+}
