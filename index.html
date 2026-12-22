@@ -1,163 +1,17 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0f172a">
-  <title>Blocus — Planificateur d'examens</title>
-  <link rel="stylesheet" href="styles.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accueil | Wiwi Stevant</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <a class="portfolio-link" href="../../index.html">← Accueil</a>
-  <aside class="sidebar">
-    <div class="brand"><span class="brand-mark">B</span><span>Blocus</span></div>
-    <nav>
-      <button class="nav-item active" data-view="dashboard">Tableau de bord</button>
-      <button class="nav-item" data-view="calendar">Calendrier & agenda</button>
-      <button class="nav-item" data-view="courses">Cours & examens</button>
-      <button class="nav-item" data-view="binder">Classeur</button>
-      <button class="nav-item" data-view="quizzes">Quiz</button>
-      <button class="nav-item" data-view="focus">Temps de travail</button>
-    </nav>
-  </aside>
-
-  <main>
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">Session d'examens</p>
-        <h1 id="page-title">Tableau de bord</h1>
-      </div>
-      <div class="topbar-actions">
-        <div id="today" class="today"></div>
-      </div>
-    </header>
-
-    <section id="dashboard" class="view active">
-      <div class="stats" id="stats"></div>
-      <article class="panel learning-progress-panel">
-        <div class="learning-progress-head">
-          <div>
-            <p class="eyebrow">Tous les examens</p>
-            <h2>Avancement global de l’apprentissage</h2>
-          </div>
-          <strong id="global-learning-percent">0%</strong>
-        </div>
-        <div id="global-learning-progress" class="progress global-learning-progress" role="progressbar" aria-label="Avancement global de l’apprentissage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-          <div id="global-learning-progress-bar" style="width:0%"></div>
-        </div>
-        <div id="global-learning-details" class="course-meta">0 tâche cochée sur 0</div>
-      </article>
-      <div class="grid-two">
-        <article class="panel">
-          <div class="panel-head"><h2>Examens à venir</h2></div>
-          <div id="exam-list" class="exam-list"></div>
-        </article>
-        <article class="panel">
-          <div class="panel-head"><h2>Prochaines sessions</h2></div>
-          <div id="upcoming-sessions" class="session-list"></div>
-        </article>
-      </div>
-    </section>
-
-    <section id="calendar" class="view">
-      <div class="calendar-layout">
-        <article class="panel calendar-panel">
-          <div class="calendar-head">
-            <button class="icon-btn" id="prev-month" aria-label="Mois précédent">‹</button>
-            <h2 id="calendar-title"></h2>
-            <button class="icon-btn" id="next-month" aria-label="Mois suivant">›</button>
-          </div>
-          <div class="weekdays"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div>
-          <div id="calendar-grid" class="calendar-grid"></div>
-          <div class="legend">
-            <span><i class="dot available"></i>Disponible</span>
-            <span><i class="dot activity"></i>Activité</span>
-            <span><i class="dot revision"></i>Révision</span>
-            <span><i class="dot exam"></i>Examen</span>
-          </div>
-          <div class="occupancy-legend" aria-label="Axe horaire des occupations">
-            <span>Axe horaire : les plages occupées sont colorées de leur heure de début à leur heure de fin</span>
-          </div>
-        </article>
-        <aside class="panel day-panel">
-          <div class="panel-head"><h2 id="selected-date-title">Sélectionne un jour</h2></div>
-          <div id="day-details" class="day-details"></div>
-        </aside>
-      </div>
-    </section>
-
-    <section id="courses" class="view">
-      <div class="toolbar">
-        <h2>Cours & examens</h2>
-        <button class="primary" id="add-exam">Ajouter un examen</button>
-      </div>
-      <article class="panel learning-progress-panel courses-learning-progress">
-        <div class="learning-progress-head">
-          <div>
-            <p class="eyebrow">Tous les examens</p>
-            <h2>Avancement global de l’apprentissage</h2>
-          </div>
-          <strong id="courses-global-learning-percent">0%</strong>
-        </div>
-        <div id="courses-global-learning-progress" class="progress global-learning-progress" role="progressbar" aria-label="Avancement global de l’apprentissage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-          <div id="courses-global-learning-progress-bar" style="width:0%"></div>
-        </div>
-        <div id="courses-global-learning-details" class="course-meta">0 tâche cochée sur 0</div>
-      </article>
-      <div id="course-grid" class="course-grid"></div>
-    </section>
-
-    <section id="binder" class="view">
-      <div class="toolbar">
-        <h2>Classeur de synthèses</h2>
-        <button class="primary" id="add-synthesis">Ajouter une synthèse</button>
-      </div>
-      <div id="binder-grid" class="binder-grid"></div>
-    </section>
-
-    <section id="quizzes" class="view">
-      <div class="toolbar">
-        <h2>Quiz</h2>
-        <button class="primary" id="add-quiz">Créer un quiz</button>
-      </div>
-      <div id="quiz-grid" class="quiz-grid"></div>
-    </section>
-
-    <section id="focus" class="view">
-      <div class="focus-layout">
-        <article class="panel timer-panel">
-          <p class="eyebrow">Séance de travail</p>
-          <div id="timer-mode" class="timer-mode">Travail</div>
-          <div id="timer-display" class="timer-display">01:00:00</div>
-          <div id="timer-completion" class="timer-completion" aria-live="polite"></div>
-          <div class="timer-progress"><div id="timer-progress-bar"></div></div>
-          <div class="timer-actions">
-            <button class="primary" id="timer-start">Démarrer</button>
-            <button id="timer-reset">Remettre à zéro</button>
-          </div>
-        </article>
-        <article class="panel">
-          <h2>Programmer ma série</h2>
-          <form id="timer-settings" class="form-grid">
-            <label>Travail (minutes)<input type="number" id="work-minutes" min="1" value="60"></label>
-            <label>Pause (minutes)<input type="number" id="break-minutes" min="1" value="15"></label>
-            <label>Nombre de cycles<input type="number" id="cycles" min="1" value="3"></label>
-            <button class="primary" type="submit">Appliquer</button>
-          </form>
-          <p id="timer-status" class="muted"></p>
-        </article>
-      </div>
-    </section>
-  </main>
-
-  <dialog id="modal">
-    <form id="modal-form" method="dialog">
-      <div class="modal-head"><h2 id="modal-title"></h2><button type="button" class="icon-btn" id="close-modal">×</button></div>
-      <div id="modal-fields"></div>
-      <div class="modal-actions"><button type="button" id="modal-cancel">Annuler</button><button class="primary" type="submit">Enregistrer</button></div>
-    </form>
-  </dialog>
-
-  <script type="module" src="app.js"></script>
+    <main class="page">
+        <h1>Wiwi Stevant</h1>
+        <nav aria-label="Navigation principale">
+            <a href="blocus/index.html">Blocus</a>
+        </nav>
+    </main>
 </body>
 </html>
