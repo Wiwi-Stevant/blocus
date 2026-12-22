@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Révision Cyber sécurité</title>
+<style>
+:root{color-scheme:light;--ld0:#ffffff;--ld1:#d5dbe0;--ld2:#eef1f3;--ld3:#0b0d0f;--ld4:#434c54;--ld5:#b9c2c9;--ld6:#1554c0;--ld7:#0f7a52;--ld8:#b91c12;--ld9:#e7f6ef;--ld10:#fdeceb;--ld11:#fff7d6;--ld12:#eef4ff;--ld13:#4a5560;--ld14:#fff;--ld15:#fff3d6;--ld16:#e8f3fb}
+:root[data-theme=dark]{color-scheme:dark;--ld0:#16191c;--ld1:#232a30;--ld2:#1c2226;--ld3:#e8ecef;--ld4:#a9b3bb;--ld5:#3a434b;--ld6:#7fb0ff;--ld7:#4cc99a;--ld8:#ff6a60;--ld9:#12301f;--ld10:#3a1c1a;--ld11:#3a3418;--ld12:#1a2740;--ld13:#8a96a1;--ld14:#111;--ld15:#3a3418;--ld16:#1c2a33}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--ld0:#16191c;--ld1:#232a30;--ld2:#1c2226;--ld3:#e8ecef;--ld4:#a9b3bb;--ld5:#3a434b;--ld6:#7fb0ff;--ld7:#4cc99a;--ld8:#ff6a60;--ld9:#12301f;--ld10:#3a1c1a;--ld11:#3a3418;--ld12:#1a2740;--ld13:#8a96a1;--ld14:#111;--ld15:#3a3418;--ld16:#1c2a33}}
+
+:root{
+ --bg:var(--ld0);--panel:var(--ld1);--panel2:var(--ld2);
+ --ink:var(--ld3);--ink2:var(--ld4);--line:var(--ld5);
+ --acc:#1d6cf0;--accink:var(--ld6);--ok:var(--ld7);--ko:var(--ld8);
+ --okbg:var(--ld9);--kobg:var(--ld10);--hl:var(--ld11)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3,h4{line-height:1.2;margin:0 0 .5em;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,44px)}h2{font-size:clamp(22px,2.4vw,30px);margin-top:1.6em;border-bottom:2px solid var(--acc);padding-bottom:4px}h3{font-size:19px;margin-top:1.2em}h4{font-size:16px;margin:1em 0 .3em}
+p{margin:.5em 0}ul,ol{padding-inline-start:1.3em;margin:.4em 0}li{margin:.15em 0}
+code{font:14px ui-monospace,Consolas,monospace;background:var(--panel2);padding:1px 4px;border-radius:3px}
+pre{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:10px 14px;overflow-x:auto;font-size:13.5px}
+table{border-collapse:collapse;margin:.6em 0;width:100%;font-size:15px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--panel2)}
+.top{background:#0b0d0f;color:#fff;display:flex;align-items:center;gap:16px;padding:0 max(3vw,12px);border-bottom:3px solid var(--acc);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.marque{font-weight:700;padding:14px 0}.marque span{color:#7fb0ff}
+.nav{display:flex;gap:2px;overflow-x:auto;flex:1}
+.nav button{background:none;border:0;color:#cfd6db;padding:14px 12px 11px;font:inherit;font-size:15px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-3px;white-space:nowrap}
+.nav button:hover{color:#fff}.nav button[aria-current=page]{color:#fff;border-bottom-color:#7fb0ff;font-weight:600}
+.wrap{max-width:1100px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+.view[hidden]{display:none}
+.lead{font-size:17px;color:var(--ink2)}
+.card{border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:14px 0}
+.cle{background:var(--hl);border-left:4px solid #e0b000;padding:8px 14px;border-radius:4px;margin:.8em 0}
+.toc{columns:2 260px;background:var(--panel2);padding:12px 18px;border-radius:8px}
+.toc a{display:block;color:var(--accink);text-decoration:none;padding:2px 0}
+details{border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:0 14px}
+details[open]{padding-bottom:10px}
+summary{cursor:pointer;padding:10px 0;font-weight:600}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 7px;border-radius:10px;background:var(--panel);color:var(--ink2);margin-left:6px;vertical-align:middle}
+.opts{display:grid;gap:6px;margin:8px 0}
+.opts button{text-align:left;font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+.opts button:hover{border-color:var(--acc)}
+.opts button.ok{background:var(--okbg);border-color:var(--ok)}.opts button.ko{background:var(--kobg);border-color:var(--ko)}
+.expl{font-size:15px;color:var(--ink2);border-left:3px solid var(--acc);padding-left:10px;margin-top:6px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.btn{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+.btn.sec{background:none;color:var(--accink)}
+select{font:inherit;padding:6px;border-radius:6px}
+.score{font-weight:700;font-size:18px}
+.chrono{font:700 26px ui-monospace,monospace;margin:4px 0 10px}.chrono.urg{color:var(--ko)}
+.themebtn{background:none;border:1px solid #556;color:#fff;border-radius:6px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer;margin-left:auto}
+.opt{display:flex;gap:10px;align-items:flex-start}.opt .box{flex:none;width:1.2em}.opt.sel{border-color:var(--acc);background:var(--ld12)}
+.opts button.ok{background:var(--okbg);border-color:var(--ok)}.opts button.ko{background:var(--kobg);border-color:var(--ko)}
+.arow{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin:4px 0;flex-wrap:wrap}
+.arow.ok{background:var(--okbg)}.arow.ko{background:var(--kobg)}.arow select{max-width:100%}.corr{color:var(--ok);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:6px;margin:10px 0}.grid.small{grid-template-columns:repeat(auto-fill,minmax(32px,1fr))}
+.nb{position:relative;height:38px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;overflow:hidden}
+.grid.small .nb{height:30px;font-size:13px}
+.nb.rep{background:var(--ld13);color:var(--ld14)}
+.nb.cur{outline:2px solid var(--acc);outline-offset:1px}
+.nb.flag::after{content:"";position:absolute;top:0;right:0;border-style:solid;border-width:0 12px 12px 0;border-color:transparent #d0021b transparent transparent}
+.nb.g{background:var(--okbg);border-color:var(--ok)}.nb.r{background:var(--kobg);border-color:var(--ko)}.nb.p{background:var(--ld15);border-color:#d99a00}
+.exlay{display:grid;grid-template-columns:1fr 250px;gap:20px;align-items:start}
+@media(max-width:800px){.exlay{grid-template-columns:1fr}.exside{order:-1}}
+.exside{border:1px solid var(--line);border-radius:8px;padding:12px 14px;position:sticky;top:64px}
+.exside h4{margin:0 0 6px}.small2{font-size:13px;color:var(--ink2)}
+.qrow{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:start}
+@media(max-width:600px){.qrow{grid-template-columns:1fr}}
+.qinfo{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:10px;font-size:13.5px;line-height:1.5}
+.qinfo .big{font-size:20px}.qinfo .st.g{color:var(--ok);font-weight:600}.qinfo .st.r{color:var(--ko);font-weight:600}.qinfo .st.p{color:#c08400;font-weight:600}
+.flagbtn{margin-top:8px;background:none;border:0;padding:0;color:var(--accink);font:inherit;font-size:13px;cursor:pointer;text-align:left}.flagbtn.on{color:#d0021b}
+.qcard{border:1px solid var(--line);border-radius:8px;padding:14px 18px;background:var(--ld16)}
+.qnum{font-weight:700;color:var(--ink2);margin-bottom:6px}
+.verdict{margin-top:10px;font-weight:600}.verdict.g{color:var(--ok)}.verdict.r{color:var(--ko)}.verdict.p{color:#c08400}
+.resnote{font:700 22px Inter,system-ui,sans-serif}.resnote20{font-weight:600;color:var(--ink2);margin-bottom:6px}
+.scroll{overflow-x:auto}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+</style>
+</head>
+<body>
+<header class="top">
+        <a href="../index.html">← Retour à l'accueil</a>
+ <div class="marque">Cyber <span>sécurité</span></div>
+ <nav class="nav" id="nav"><button data-v="accueil">Accueil</button><button data-v="quiz">Quiz</button><button data-v="blanc">Examen blanc</button></nav>
+ <button class="themebtn" id="theme"></button>
+</header>
+<main class="wrap">
+<section class="view" id="v-accueil">
+<h1>Révision Cyber sécurité</h1>
+<p class="lead" id="lead"></p>
+<div class="two">
+<div class="card"><h3>Comment utiliser ce site</h3><ol>
+<li><b>Quiz</b> : choisis un chapitre. La correction s’affiche après chaque réponse.</li>
+<li><b>Examen blanc</b> : 20 questions en 20 minutes, avec grille des numéros, drapeaux et note à la fin.</li></ol></div>
+<div class="card"><h3>Chapitres</h3><ul id="chap"></ul></div>
+</div>
+</section>
+<section class="view" id="v-quiz" hidden><h1>Quiz</h1>
+<div class="bar"><select id="sel"></select><button class="btn" id="go">Recommencer</button><button class="btn sec" id="redo">Refaire mes erreurs</button><span class="score" id="sc"></span></div>
+<div id="list"></div></section>
+<section class="view" id="v-blanc" hidden><h1>Examen blanc</h1><div id="ex"></div></section>
+</main>
+<script>
+// Format : [question, bonne réponse, fausse 1, fausse 2, explication]
+const Q={
+"Cours 1 : bases":[
+["Dans la triade CIA, que garantit l’intégrité ?","Rien n’est modifié à votre insu","Seules les personnes autorisées lisent","Le système est accessible quand il faut","Lecture = confidentialité, accès = disponibilité."],
+["Dans ATT&CK, qu’est-ce qu’une tactique ?","L’objectif du moment (le pourquoi)","Le moyen d’y parvenir (le comment)","La mise en œuvre d’un groupe (le avec quoi)","Tactique = pourquoi, technique = comment, procédure = avec quoi."],
+["Que mesure le score CVSS ?","La gravité si la faille est exploitée","La probabilité qu’elle soit exploitée","Le nombre de systèmes déjà touchés","La probabilité, c’est EPSS."],
+["Qu’est-ce que le catalogue KEV ?","Les failles dont l’exploitation est constatée","Les types d’erreurs de programmation","Les probabilités estimées d’exploitation","Il est tenu par la CISA."],
+["CWE-22 désigne…","Un type d’erreur : le path traversal","Une faille précise dans un produit","Une technique d’attaque ATT&CK","CWE = type d’erreur, CVE = faille précise."],
+["Hacking éthique en Belgique : délai du signalement simplifié ?","24 heures","72 heures","7 jours","Le signalement complet suit dans les 72 h, à l’organisation et au CCB."],
+["Quelle est l’autorité nationale belge de cybersécurité ?","Le CCB","L’ANSSI","La CISA","ANSSI = France, CISA = États-Unis."]],
+"TP1 et TP2 : reconnaissance":[
+["Que signifie faire de l’OSINT passif ?","Lire ce qui est public sans toucher la cible","Scanner les ports de la cible","Capturer le trafic interne de la cible","Interroger directement la cible, c’est de l’actif (TP2)."],
+["Quelle fraude l’OSINT peut-il préparer ?","La fraude au CEO","L’empoisonnement ARP","Le SYN flood","On repère qui peut être trompé, et comment."],
+["Obtenir un secret ou des identifiants relève de…","Credential Access","Discovery","Initial Access","Discovery = comprendre l’environnement auquel on a accès."],
+["À quoi sert NSE ?","À étendre Nmap avec des scripts","À chiffrer les résultats d’un scan","À corriger les vulnérabilités trouvées","NSE est le moteur de scripts de Nmap."],
+["Une version vulnérable est détectée. Que peut-on conclure ?","Il faut vérifier les conditions et tester","L’exploitation est prouvée","La machine est déjà compromise","Version → avis → conditions → test."]],
+"TP3 : attaques réseau":[
+["Sur quoi repose la confiance d’ARP ?","Il croit le dernier qui a parlé","Il vérifie une signature","Il exige une poignée de main","ARP n’authentifie rien."],
+["Sur le Linux du labo, une reply ARP non sollicitée…","Met à jour une entrée existante seulement","Crée toujours une nouvelle entrée","Est toujours ignorée","Une request forgée, elle, crée et met à jour."],
+["Que doit faire un attaquant off-path ?","Deviner les ports et les numéros","Simplement lire les numéros qui passent","Relayer tout le trafic de la victime","Il ne voit rien passer."],
+["Quelle défense contre l’attaque Kaminsky est citée ?","Le port source aléatoire","Les SYN cookies","La sécurité des ports du switch","L’attaquant doit deviner l’ID et le port."],
+["Que protègent DoT et DoH ?","Le trajet entre client et résolveur, chiffré","La signature des enregistrements DNS","La table ARP du poste client","La signature des réponses, c’est DNSSEC."],
+["Quel pilier CIA le SYN flood vise-t-il ?","La disponibilité","La confidentialité","L’intégrité","Classé T1499, tactique Impact."],
+["Quelle est la défense commune, « de fond » ?","Chiffrer et authentifier plus haut","Faire confiance aux couches basses","Changer les mots de passe chaque semaine","On accepte que les couches basses mentent."]],
+"TP4 : sécurité web":[
+["Qu’est-ce que l’OWASP Top 10 ?","Dix catégories de risque web","Dix failles précises avec un numéro CVE","Dix techniques d’un groupe d’attaquants","Chaque catégorie regroupe des CWE."],
+["Meilleure défense contre l’injection SQL ?","Prepared statement et moindre privilège","Output encoding et CSP","Cacher la page de connexion","La saisie ne doit jamais se mélanger au code."],
+["Meilleure défense contre le XSS ?","Output encoding et CSP","Des mots de passe plus longs","Un port source aléatoire","La sortie doit être neutralisée."],
+["Quel attribut empêche JavaScript de lire un cookie ?","HttpOnly","Secure","SameSite","Secure impose HTTPS ; SameSite limite l’envoi entre sites."],
+["Formule du risque ?","Menace × vulnérabilité × impact","Menace + vulnérabilité + gravité","CVSS × EPSS × KEV","À connaître par cœur."]],
+"TP5 : accès et identité":[
+["Qu’est-ce que l’autorisation ?","Ce qu’on a le droit de faire","La preuve de son identité","Le chiffrement de la session","Prouver qui on est, c’est l’authentification."],
+["Qu’est-ce qu’une IDOR, dans l’exemple du cours ?","Accéder au panier d’un autre en changeant un id","Injecter du SQL dans le formulaire de login","Essayer des milliers de mots de passe","Le serveur doit vérifier la propriété de l’objet."],
+["Cacher la page d’administration du menu…","N’est pas un contrôle d’accès","Suffit si le guard Angular est actif","Empêche l’élévation de privilège","Le rôle se vérifie côté serveur."],
+["Le payload d’un JWT signé est…","Lisible par tous","Chiffré avec la clé privée","Visible du serveur uniquement","Le base64 n’est pas du chiffrement."],
+["Que faire d’un jeton en alg:none ?","Le rejeter","L’accepter si le payload est valide","Le signer après réception","L’algorithme attendu est fixé côté serveur."],
+["Une quantité négative acceptée relève de…","A06 Insecure Design","A05 Injection","A07 Authentication Failures","La règle métier n’a jamais été prévue."]],
+"TP6 : exploitation":[
+["La session Meterpreter qui sert de canal pour pivoter relève de…","Command and Control","Initial Access","Credential Access","Initial Access = entrer ; Execution = le code tourne."],
+["CVE-2023-46604 touche quoi ?","La désérialisation OpenWire d’ActiveMQ","Le protocole ARP de Linux","La vérification des JWT","Une classe mal validée permet de charger un XML distant."],
+["Que fait le bit setuid ?","Le programme prend les droits de son propriétaire","Le programme prend toujours les droits de l’appelant","Le programme devient non modifiable","L’euid devient celui du propriétaire."],
+["Quelle commande sert à auditer les SUID ?","find / -perm -4000","chmod 4000 /","ps aux | grep root","Chaque bit SUID doit être justifié."],
+["Quel moyen de pivot ne relaie qu’un seul port ?","portfwd","autoroute","route add","autoroute et route add routent un sous-réseau."],
+["La segmentation, face à un serveur dual-homed…","Réduit la surface sans supprimer le pivot","Supprime toute possibilité de pivot","N’a aucun effet","Le service exposé compromis relie les deux réseaux."]],
+"TP7 : défendre":[
+["Quelle équipe rejoue une attaque pour régler la défense ?","Purple team","Red team","Blue team","C’est la red et la blue ensemble."],
+["Un faux fichier piège correspond à…","Deceive","Detect","Isolate","On trompe l’attaquant."],
+["Tuer la session de l’attaquant correspond à…","Evict","Restore","Harden","Evict : le mettre dehors."],
+["La MFA est une parade de type…","Harden","Model","Evict","Elle rend l’attaque plus dure, avant."],
+["Comment D3FEND relie-t-il attaques et parades ?","Par les artefacts","Par les scores CVSS","Par les numéros CVE","Ce lien automatique a des trous."],
+["Que ne fait PAS D3FEND ?","Prioriser les parades","Ranger les parades en tactiques","Les relier à des techniques ATT&CK","Il ne prescrit pas et ne mesure pas l’efficacité."]],
+"Glossaire":[
+["Qu’est-ce que le dwell time ?","La durée de présence non détectée","Le délai de publication d’un correctif","La durée d’une attaque DDoS","Plus il est long, plus l’attaquant a du temps."],
+["Qu’est-ce qu’une attaque supply chain ?","Attaquer une cible via son fournisseur","Saturer un service avec un botnet","Chiffrer des données et extorquer","Le fournisseur est la porte d’entrée."],
+["Qu’est-ce qu’un zero-day ?","Une faille exploitée avant qu’un correctif existe","Une faille corrigée le jour de sa découverte","Une faille avec un score CVSS de zéro","Les défenseurs ont eu zéro jour."],
+["Que désigne l’OT ?","Les systèmes industriels","Les pare-feu et les VPN","Les données sorties du réseau","Automates, capteurs : des effets physiques."],
+["Que signifie exfiltration ?","Copier des données vers l’extérieur","Mettre l’attaquant dehors","Filtrer le trafic entrant","À ne pas confondre avec Evict."]]
+};
+
+const $=id=>document.getElementById(id);
+const mix=a=>{a=[...a];for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+function el(tag,cls,text,parent){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;if(parent)parent.appendChild(e);return e}
+function btn(cls,text,parent,fn){const b=el('button',cls,text,parent);b.onclick=fn;return b}
+const all=Object.values(Q).flat(),make=q=>({q,o:mix(q.slice(1,4)),a:null,f:false});
+
+// Onglets et thème
+function view(v){document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0)}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>view(b.dataset.v));
+const root=document.documentElement;
+function theme(t){root.dataset.theme=t;$('theme').textContent=t==='dark'?'☀ Clair':'☾ Sombre';try{localStorage.setItem('theme',t)}catch(e){}}
+let t0;try{t0=localStorage.getItem('theme')}catch(e){}
+theme(t0||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+$('theme').onclick=()=>theme(root.dataset.theme==='dark'?'light':'dark');
+$('lead').textContent=all.length+' questions tirées de ton cours, réparties en '+Object.keys(Q).length+' chapitres.';
+for(const [n,q] of Object.entries(Q)){el('li','',n+' ('+q.length+')',$('chap'));el('option','',n,$('sel')).value=n}
+el('option','','Tous les chapitres',$('sel')).value='*';
+
+// Quiz
+let items=[];
+function quiz(qs){
+ items=mix(qs).map(make);$('list').innerHTML='';count();
+ items.forEach((it,n)=>{
+  const c=el('div','card','',$('list'));el('div','qnum','Question '+(n+1),c);el('h3','',it.q[0],c);
+  const o=el('div','opts','',c);
+  it.o.forEach(r=>btn('',r,o,()=>{
+   if(it.a!==null)return;it.a=r;mark(o,it);
+   el('div','verdict '+(r===it.q[1]?'g':'r'),r===it.q[1]?'Correct':'Incorrect',c);el('div','expl',it.q[4],c);count();
+  }));
+ });
+}
+function mark(o,it){[...o.children].forEach(b=>{b.disabled=true;if(b.textContent===it.q[1])b.className='ok';else if(b.textContent===it.a)b.className='ko'})}
+function count(){const d=items.filter(i=>i.a!==null);$('sc').textContent=d.filter(i=>i.a===i.q[1]).length+' / '+d.length+' (sur '+items.length+' questions)'}
+const chosen=()=>$('sel').value==='*'?all:Q[$('sel').value];
+$('sel').onchange=$('go').onclick=()=>quiz(chosen());
+$('redo').onclick=()=>{const e=items.filter(i=>i.a!==null&&i.a!==i.q[1]).map(i=>i.q);if(e.length)quiz(e)};
+
+// Examen blanc
+let ex=[],cur=0,end=0,timer=null,done=false;
+function intro(){const d=$('ex');d.innerHTML='';el('p','lead','20 questions tirées au hasard, 20 minutes, correction à la fin.',d);btn('btn','Commencer',d,()=>{ex=mix(all).slice(0,20).map(make);cur=0;done=false;end=Date.now()+12e5;clearInterval(timer);timer=setInterval(tick,500);draw()})}
+function left(){return Math.max(0,Math.round((end-Date.now())/1000))}
+function clock(){const s=left();return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function tick(){if(!left())return finish();const c=$('chr');if(c){c.textContent=clock();c.className='chrono'+(left()<120?' urg':'')}}
+function finish(){clearInterval(timer);done=true;draw()}
+function draw(){
+ const d=$('ex');d.innerHTML='';
+ const good=ex.filter(i=>i.a===i.q[1]).length;
+ if(done){el('div','resnote','Note : '+good+' / 20',d);el('div','resnote20',good>=10?'Réussi':'À retravailler',d)}
+ const lay=el('div','exlay','',d),main=el('div','','',lay),side=el('div','exside','',lay),it=ex[cur];
+ const card=el('div','qcard','',main);el('div','qnum','Question '+(cur+1)+' / 20',card);el('h3','',it.q[0],card);
+ const o=el('div','opts','',card);
+ it.o.forEach(r=>{const b=btn('opt'+(it.a===r?' sel':''),r,o,()=>{it.a=r;draw()})});
+ if(done){mark(o,it);el('div','verdict '+(it.a===it.q[1]?'g':'r'),it.a===null?'Sans réponse':it.a===it.q[1]?'Correct':'Incorrect',card);el('div','expl',it.q[4],card)}
+ else btn('flagbtn'+(it.f?' on':''),it.f?'⚑ Retirer le drapeau':'⚐ Marquer la question',card,()=>{it.f=!it.f;draw()});
+ const bar=el('div','bar','',main);
+ if(cur>0)btn('btn sec','Précédente',bar,()=>{cur--;draw()});
+ if(cur<19)btn('btn','Suivante',bar,()=>{cur++;draw()});
+ if(!done){const c=el('div','chrono',clock(),side);c.id='chr'}
+ const g=el('div','grid small','',side);
+ ex.forEach((x,n)=>btn('nb'+(done?(x.a===x.q[1]?' g':' r'):(x.a!==null?' rep':''))+(n===cur?' cur':'')+(x.f?' flag':''),n+1,g,()=>{cur=n;draw()}));
+ if(done)btn('btn','Nouvel examen',side,intro);
+ else{let sure=false;const f=btn('btn','Terminer',side,()=>{const n=ex.filter(i=>i.a===null).length;if(n&&!sure){sure=true;f.textContent='Confirmer ('+n+' sans réponse)'}else finish()})}
+}
+view('accueil');quiz(Object.values(Q)[0]);$('sel').selectedIndex=0;intro();
+</script>
+</body>
+</html>

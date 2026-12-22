@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Révision Gestion de projet avancée</title>
+<style>
+:root{color-scheme:light;--ld0:#ffffff;--ld1:#d5dbe0;--ld2:#eef1f3;--ld3:#0b0d0f;--ld4:#434c54;--ld5:#b9c2c9;--ld6:#1554c0;--ld7:#0f7a52;--ld8:#b91c12;--ld9:#e7f6ef;--ld10:#fdeceb;--ld11:#fff7d6;--ld12:#eef4ff;--ld13:#4a5560;--ld14:#fff;--ld15:#fff3d6;--ld16:#e8f3fb}
+:root[data-theme=dark]{color-scheme:dark;--ld0:#16191c;--ld1:#232a30;--ld2:#1c2226;--ld3:#e8ecef;--ld4:#a9b3bb;--ld5:#3a434b;--ld6:#7fb0ff;--ld7:#4cc99a;--ld8:#ff6a60;--ld9:#12301f;--ld10:#3a1c1a;--ld11:#3a3418;--ld12:#1a2740;--ld13:#8a96a1;--ld14:#111;--ld15:#3a3418;--ld16:#1c2a33}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--ld0:#16191c;--ld1:#232a30;--ld2:#1c2226;--ld3:#e8ecef;--ld4:#a9b3bb;--ld5:#3a434b;--ld6:#7fb0ff;--ld7:#4cc99a;--ld8:#ff6a60;--ld9:#12301f;--ld10:#3a1c1a;--ld11:#3a3418;--ld12:#1a2740;--ld13:#8a96a1;--ld14:#111;--ld15:#3a3418;--ld16:#1c2a33}}
+
+:root{
+ --bg:var(--ld0);--panel:var(--ld1);--panel2:var(--ld2);
+ --ink:var(--ld3);--ink2:var(--ld4);--line:var(--ld5);
+ --acc:#1d6cf0;--accink:var(--ld6);--ok:var(--ld7);--ko:var(--ld8);
+ --okbg:var(--ld9);--kobg:var(--ld10);--hl:var(--ld11)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3,h4{line-height:1.2;margin:0 0 .5em;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,44px)}h2{font-size:clamp(22px,2.4vw,30px);margin-top:1.6em;border-bottom:2px solid var(--acc);padding-bottom:4px}h3{font-size:19px;margin-top:1.2em}h4{font-size:16px;margin:1em 0 .3em}
+p{margin:.5em 0}ul,ol{padding-inline-start:1.3em;margin:.4em 0}li{margin:.15em 0}
+code{font:14px ui-monospace,Consolas,monospace;background:var(--panel2);padding:1px 4px;border-radius:3px}
+pre{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:10px 14px;overflow-x:auto;font-size:13.5px}
+table{border-collapse:collapse;margin:.6em 0;width:100%;font-size:15px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--panel2)}
+.top{background:#0b0d0f;color:#fff;display:flex;align-items:center;gap:16px;padding:0 max(3vw,12px);border-bottom:3px solid var(--acc);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.marque{font-weight:700;padding:14px 0}.marque span{color:#7fb0ff}
+.nav{display:flex;gap:2px;overflow-x:auto;flex:1}
+.nav button{background:none;border:0;color:#cfd6db;padding:14px 12px 11px;font:inherit;font-size:15px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-3px;white-space:nowrap}
+.nav button:hover{color:#fff}.nav button[aria-current=page]{color:#fff;border-bottom-color:#7fb0ff;font-weight:600}
+.wrap{max-width:1100px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+.view[hidden]{display:none}
+.lead{font-size:17px;color:var(--ink2)}
+.card{border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:14px 0}
+.cle{background:var(--hl);border-left:4px solid #e0b000;padding:8px 14px;border-radius:4px;margin:.8em 0}
+.toc{columns:2 260px;background:var(--panel2);padding:12px 18px;border-radius:8px}
+.toc a{display:block;color:var(--accink);text-decoration:none;padding:2px 0}
+details{border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:0 14px}
+details[open]{padding-bottom:10px}
+summary{cursor:pointer;padding:10px 0;font-weight:600}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 7px;border-radius:10px;background:var(--panel);color:var(--ink2);margin-left:6px;vertical-align:middle}
+.opts{display:grid;gap:6px;margin:8px 0}
+.opts button{text-align:left;font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+.opts button:hover{border-color:var(--acc)}
+.opts button.ok{background:var(--okbg);border-color:var(--ok)}.opts button.ko{background:var(--kobg);border-color:var(--ko)}
+.expl{font-size:15px;color:var(--ink2);border-left:3px solid var(--acc);padding-left:10px;margin-top:6px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.btn{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+.btn.sec{background:none;color:var(--accink)}
+select{font:inherit;padding:6px;border-radius:6px}
+.score{font-weight:700;font-size:18px}
+.chrono{font:700 26px ui-monospace,monospace;margin:4px 0 10px}.chrono.urg{color:var(--ko)}
+.themebtn{background:none;border:1px solid #556;color:#fff;border-radius:6px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer;margin-left:auto}
+.opt{display:flex;gap:10px;align-items:flex-start}.opt .box{flex:none;width:1.2em}.opt.sel{border-color:var(--acc);background:var(--ld12)}
+.opts button.ok{background:var(--okbg);border-color:var(--ok)}.opts button.ko{background:var(--kobg);border-color:var(--ko)}
+.arow{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin:4px 0;flex-wrap:wrap}
+.arow.ok{background:var(--okbg)}.arow.ko{background:var(--kobg)}.arow select{max-width:100%}.corr{color:var(--ok);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:6px;margin:10px 0}.grid.small{grid-template-columns:repeat(auto-fill,minmax(32px,1fr))}
+.nb{position:relative;height:38px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;overflow:hidden}
+.grid.small .nb{height:30px;font-size:13px}
+.nb.rep{background:var(--ld13);color:var(--ld14)}
+.nb.cur{outline:2px solid var(--acc);outline-offset:1px}
+.nb.flag::after{content:"";position:absolute;top:0;right:0;border-style:solid;border-width:0 12px 12px 0;border-color:transparent #d0021b transparent transparent}
+.nb.g{background:var(--okbg);border-color:var(--ok)}.nb.r{background:var(--kobg);border-color:var(--ko)}.nb.p{background:var(--ld15);border-color:#d99a00}
+.exlay{display:grid;grid-template-columns:1fr 250px;gap:20px;align-items:start}
+@media(max-width:800px){.exlay{grid-template-columns:1fr}.exside{order:-1}}
+.exside{border:1px solid var(--line);border-radius:8px;padding:12px 14px;position:sticky;top:64px}
+.exside h4{margin:0 0 6px}.small2{font-size:13px;color:var(--ink2)}
+.qrow{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:start}
+@media(max-width:600px){.qrow{grid-template-columns:1fr}}
+.qinfo{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:10px;font-size:13.5px;line-height:1.5}
+.qinfo .big{font-size:20px}.qinfo .st.g{color:var(--ok);font-weight:600}.qinfo .st.r{color:var(--ko);font-weight:600}.qinfo .st.p{color:#c08400;font-weight:600}
+.flagbtn{margin-top:8px;background:none;border:0;padding:0;color:var(--accink);font:inherit;font-size:13px;cursor:pointer;text-align:left}.flagbtn.on{color:#d0021b}
+.qcard{border:1px solid var(--line);border-radius:8px;padding:14px 18px;background:var(--ld16)}
+.qnum{font-weight:700;color:var(--ink2);margin-bottom:6px}
+.verdict{margin-top:10px;font-weight:600}.verdict.g{color:var(--ok)}.verdict.r{color:var(--ko)}.verdict.p{color:#c08400}
+.resnote{font:700 22px Inter,system-ui,sans-serif}.resnote20{font-weight:600;color:var(--ink2);margin-bottom:6px}
+.scroll{overflow-x:auto}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+</style>
+</head>
+<body>
+<header class="top">
+          <a href="../index.html">← Retour à l'accueil</a>
+
+ <div class="marque">Gestion de projet <span>avancée</span></div>
+ <nav class="nav" id="nav">
+  <button data-v="accueil" aria-current="page">Accueil</button>
+  <button data-v="synthese">Synthèse</button>
+  <button data-v="questions">Questions probables</button>
+  <button data-v="quiz">Quiz</button>
+  <button data-v="blanc">Examen blanc</button>
+ </nav>
+ <button class="themebtn" id="theme">☾ Sombre</button>
+</header>
+<main class="wrap">
+
+<!-- ===================== ACCUEIL ===================== -->
+<section class="view" id="v-accueil">
+<h1>Révision Gestion de projet avancée</h1>
+<p class="lead">Examen écrit sur ordinateur, <b>mardi 12 janvier, 10 h 45 à 11 h 45</b> (1 heure). Matière : les 7 rappels du cours (Agile et Scrum, EPIC et User Stories, gestionnaire de tâches, Planning Poker, Pull requests, CI/CD et DevOps, Lean, Lean Startup et Kanban), les outils DevOps vus au cours, la conférence Odoo et la sécurité (NIS2, ISO 27001, CyFun).</p>
+<div class="two">
+<div class="card"><h3>Comment utiliser ce site</h3>
+<ol>
+<li><b>Synthèse</b> : lis un chapitre, puis ferme la page et récite les encadrés jaunes « À savoir par cœur ».</li>
+<li><b>Questions probables</b> : réponds à voix haute ou sur papier avant d'ouvrir la réponse.</li>
+<li><b>Quiz</b> : commence par le chapitre <b>Wooflash</b> (les vraies questions du cours), puis les autres chapitres. Certaines questions ont plusieurs réponses ou sont des associations. Ton score est gardé dans le navigateur.</li>
+<li><b>Examen blanc</b> : comme sur Moodle, avec chrono, grille des numéros, drapeaux et note par question. Au choix : tout le Wooflash + outils + sécurité, ou un tirage de 35 questions.</li>
+</ol></div>
+<div class="card"><h3>Ce qui revient le plus souvent dans ce genre d'examen</h3>
+<ul>
+<li>Les <b>listes</b> : 4 valeurs agiles, 3 rôles / 5 événements / 3 artefacts Scrum, 7 principes Lean, 8 gaspillages.</li>
+<li>Les <b>définitions qui se ressemblent</b> : intégration continue, livraison continue, déploiement continu ; canary release et A/B testing ; US et tâche technique ; draft et issue.</li>
+<li>Les <b>« pourquoi »</b> : pourquoi des story points plutôt que des heures, pourquoi une PR plutôt qu'un merge local, pourquoi décider le plus tard possible.</li>
+<li>Un <b>petit exercice d'analyse</b> : écrire des US triées et les questions à poser au client.</li>
+</ul></div>
+</div>
+<p style="color:var(--ink2);font-size:14px">Les 34 vraies questions du Wooflash sont dans le quiz et dans l'examen blanc « Wooflash complet », avec 12 questions sur les outils vus au cours et 6 sur la sécurité.</p>
+</section>
+
+<!-- ===================== SYNTHESE ===================== -->
+<section class="view" id="v-synthese" hidden>
+<h1>Synthèse de théorie</h1>
+<nav class="toc">
+<a href="#c1">1. Agile et le Manifeste</a><a href="#c2">2. User Stories et Story Points</a><a href="#c3">3. Scrum</a><a href="#c4">4. Analyse : EPIC, backlog, US</a><a href="#c5">5. Gestionnaire de tâches</a><a href="#c6">6. Sprint Planning et Planning Poker</a><a href="#c7">7. Pull requests et conflits</a><a href="#c8">8. CI / CD et DevOps</a><a href="#c9">9. Lean Software Development</a><a href="#c10">10. Lean Startup</a><a href="#c11">11. Kanban</a><a href="#c12">12. Outils DevOps vus au cours</a><a href="#c13">13. NIS2, ISO 27001, CyFun</a>
+</nav>
+
+<h2 id="c1">1. Agile et le Manifeste</h2>
+<p><b>Être agile</b>, c'est avoir une manière de fonctionner qui permet de <b>s'adapter rapidement et correctement</b>. Henrik Kniberg distingue <i>être agile</i> (façon de penser) et <i>faire agile</i> (appliquer des pratiques). Un critère important : le <b>processus lui-même doit pouvoir évoluer</b>. Chaque équipe doit pouvoir avoir son propre processus, celui qui marche pour elle, même s'il faut bien commencer quelque part.</p>
+<h3>Origines</h3>
+<ul>
+<li>Avant 2001 existaient déjà des méthodes « légères » : Scrum, XP, RUP, Crystal, DSDM.</li>
+<li><b>Manifeste Agile : 21 février 2001, Snowbird (Utah), rédigé par 17 experts</b> qui trouvaient le cycle en cascade (waterfall) inadapté aux organisations qui évoluent vite.</li>
+<li>Il contient <b>4 valeurs</b> et <b>12 principes</b>. L'<b>Agile Alliance</b> (association sans but lucratif) promeut ces valeurs.</li>
+</ul>
+<div class="cle"><b>À savoir par cœur : les 4 valeurs</b> (on valorise davantage la gauche que la droite)
+<ol>
+<li><b>Les individus et leurs interactions</b> plus que les processus et les outils</li>
+<li><b>Des logiciels opérationnels</b> plus qu'une documentation exhaustive</li>
+<li><b>La collaboration avec les clients</b> plus que la négociation contractuelle</li>
+<li><b>L'adaptation au changement</b> plus que le suivi d'un plan</li>
+</ol></div>
+<h3>Les 12 principes (résumés)</h3>
+<ol>
+<li>Satisfaire le client en livrant <b>rapidement et régulièrement</b> des fonctionnalités à grande valeur ajoutée.</li>
+<li>Accueillir positivement les <b>changements de besoins, même tard</b> : un change request est une amélioration, un avantage compétitif.</li>
+<li>Livrer <b>fréquemment</b> un logiciel opérationnel (quelques semaines à quelques mois, plus court = mieux).</li>
+<li>Utilisateurs et développeurs travaillent ensemble <b>quotidiennement</b>.</li>
+<li>Des personnes <b>motivées</b>, avec l'environnement et le soutien nécessaires, et la <b>confiance</b>.</li>
+<li>Le <b>dialogue en face à face</b> est le moyen le plus simple et efficace de transmettre l'information.</li>
+<li>Un <b>logiciel opérationnel est la principale mesure d'avancement</b>.</li>
+<li>Un <b>rythme soutenable</b>, constant, tenable indéfiniment.</li>
+<li>Attention continue à l'<b>excellence technique</b> et à une bonne conception.</li>
+<li>La <b>simplicité</b>, l'art de minimiser le travail inutile, est essentielle.</li>
+<li>Les meilleures architectures et conceptions émergent d'<b>équipes auto-organisées</b>.</li>
+<li>À intervalles réguliers, l'équipe <b>réfléchit pour s'améliorer</b> et ajuste son comportement (c'est la rétrospective).</li>
+</ol>
+<h3>Deux idées clés</h3>
+<ul>
+<li><b>« Si ça fait mal, faites-le plus souvent ! »</b> On a tendance à espacer ce qui est pénible (ex. intégrer son code avec celui des autres). Mais plus on attend, plus c'est compliqué. Le faire souvent le rend facile.</li>
+<li><b>Excellence technique</b> : la flexibilité agile n'est possible que si la technique suit (intégration continue, tests automatisés, code propre et flexible, refactoring, pair programming). Problèmes typiques (trop de bugs, retards, démotivation) → solutions techniques.</li>
+</ul>
+
+<h2 id="c2">2. User Stories et Story Points</h2>
+<p>Les <b>User Stories (US)</b> sont les éléments sur lesquels l'équipe travaille. Elles sont regroupées dans le <b>Product Backlog</b> (qui contient aussi d'autres éléments, comme des tâches techniques). Ce sont des <b>histoires utilisateurs, pas des besoins techniques</b>.</p>
+<h3>Story Points</h3>
+<p>On estime les US en <b>story points</b>, pas en jours/homme, pour <b>retirer toute notion liée à la personne</b> qui va la réaliser. Un story point estime l'<b>effort</b>, influencé par :</p>
+<div class="cle"><b>À savoir : les 4 composantes d'un story point</b> : la <b>quantité de travail</b>, la <b>complexité</b>, le <b>risque</b>, l'<b>incertitude</b>.</div>
+<ul>
+<li>Échelle : <b>suite de Fibonacci modifiée</b> : 0, ½, 1, 2, 3, 5, 8, 13, 20, 40, 100, ∞, ? (et souvent une carte café). Les écarts grandissent car les grosses tâches sont <b>imprécises</b> ; ça force aussi le <b>consensus</b>.</li>
+<li><b>Estimation par comparaison</b> (relative) : on compare la nouvelle story à une <b>story de référence</b> que tout le monde connaît, sur les 4 critères.</li>
+<li>Le choix de la méthode d'estimation revient à l'<b>équipe</b>. Si elle préfère les jours/homme, « tant pis pour l'agilité ».</li>
+<li>L'équipe <b>s'améliore</b> avec le temps : au début, il « suffit » de se lancer.</li>
+<li>Une estimation sera <b>toujours fausse</b> : c'est une estimation.</li>
+<li><b>Piège classique</b> : une équipe qui fait 78 points et une autre 60 points en 2 semaines ? On <b>ne peut pas comparer</b> : chaque équipe a sa propre échelle. On ne sait pas laquelle va le plus vite ou travaille le mieux, et un manager ne peut rien conclure de ces chiffres.</li>
+</ul>
+
+<h2 id="c3">3. Scrum</h2>
+<ul>
+<li>Scrum est un <b>processus empirique</b> (basé sur l'expérience), un <b>cadre de travail holistique itératif</b> (le tout vaut plus que la somme des parties).</li>
+<li>Objectif : améliorer la productivité des équipes et optimiser le produit grâce aux <b>feedbacks réguliers</b>.</li>
+<li>Référence : le Scrum Guide (scrumguides.org).</li>
+</ul>
+<div class="cle"><b>À savoir par cœur</b><br>
+<b>3 piliers</b> : transparence, inspection, adaptation.<br>
+<b>3 rôles</b> : Product Owner, Scrum Master, Développeurs.<br>
+<b>5 événements</b> : Sprint, Sprint Planning, Daily Scrum, Sprint Review, Sprint Retrospective.<br>
+<b>3 artefacts</b> : Product Backlog, Sprint Backlog, Increment.</div>
+<h3>Les rôles</h3>
+<table>
+<tr><th>Rôle</th><th>Responsabilités</th></tr>
+<tr><td><b>Product Owner</b></td><td>Représentant du ou des clients. Définit les fonctionnalités, définit les <b>priorités</b> (maximise la valeur), répond aux questions, valide le résultat. Seul à gérer le Product Backlog.</td></tr>
+<tr><td><b>Scrum Master</b></td><td>« <b>Servant leader</b> ». Fait respecter les règles de Scrum, protège l'équipe des problèmes extérieurs, résout les <b>impediments</b> (tout ce qui bloque quelqu'un : ordinateur, manque d'info…).</td></tr>
+<tr><td><b>Développeurs</b></td><td>Pas de titre ni de sous-groupe, <b>cross-functional</b>, <b>autonomes</b> (leur organisation, leurs solutions : personne ne leur dit comment faire), tous responsables. Max <b>10 personnes</b> PO et SM compris.</td></tr>
+<tr><td>Stakeholders</td><td>Ont un intérêt dans le résultat (pas un rôle Scrum).</td></tr>
+</table>
+<h3>Backlogs</h3>
+<p>Product Backlog → (Release Backlog) → Sprint Backlog. Le Product Backlog n'est <b>jamais finalisé</b> et est géré <b>uniquement par le PO</b>.</p>
+<h3>Sprint Planning (3 parties)</h3>
+<ol>
+<li><b>Pourquoi (Why)</b> : définir le <b>Sprint Goal</b>. Chaque sprint a un objectif, étape vers le Product Goal. Sprint Backlog = items du Sprint Goal + d'autres.</li>
+<li><b>Quoi (What)</b> : sélectionner les éléments du Product Backlog.</li>
+<li><b>Comment (How)</b> : découpe en tâches, estimations, <b>engagement</b>.</li>
+</ol>
+<p><b>Avant</b> : le backlog doit être prêt, bien ordonné, avec un peu plus d'US bien décrites que ce qu'on peut faire en un sprint (fait par le PO avec les analystes, le SM vérifie). Une US doit être définie <i>fonctionnellement</i> (titre, description + maquettes, Definition of Done) et <i>techniquement</i> (schéma DB, architecture, librairies, API).</p>
+<p><b>Déroulement</b> : on parcourt les US par ordre de priorité, on estime (Planning Poker), on l'ajoute, et on s'arrête quand la <b>vélocité</b> est atteinte. Exception : si une raison technique ou pratique empêche une US prioritaire, on passe à la suivante <b>avec l'accord du PO</b>.</p>
+<h3>Les autres événements</h3>
+<table>
+<tr><th>Événement</th><th>Détails</th></tr>
+<tr><td><b>Daily Scrum</b></td><td><b>15 min</b>, debout, tous les jours, même heure, même endroit, tous présents. 3 questions : <b>ce que j'ai fait hier, ce que je vais faire aujourd'hui, ce qui me bloque</b>. But : savoir si on est sur les rails et planifier les 24 prochaines heures. Objectifs : communication, partage de connaissances, résoudre les impediments, décisions, limiter les autres réunions.</td></tr>
+<tr><td><b>Sprint Review</b></td><td>Fin de sprint, <b>4 h</b> max. Démo des fonctionnalités <b>finies</b> au client, mise à jour du backlog, sentiment d'accomplissement. On note les remarques et décisions.</td></tr>
+<tr><td><b>Sprint Retrospective</b></td><td>Fin de sprint, <b>3 h</b> max. Ce qui a bien été, ce qui pourrait être amélioré, priorités d'amélioration. Porte sur le <b>processus</b>, pas sur le produit.</td></tr>
+<tr><td><b>Backlog Refinement</b></td><td>Action continue (souvent une réunion par semaine ou toutes les deux semaines) : revoir les futures fonctionnalités, vérifier que chaque élément est <b>prêt</b>.</td></tr>
+</table>
+<p>Un <b>PV</b> de réunion contient la date et les personnes présentes, et reste concis.</p>
+<h3>Definition of Done (DoD)</h3>
+<p>Ce que veut dire « fini » pour une fonctionnalité : dans le source control, couvert par des tests unitaires et d'intégration, doc utilisateur à jour… Utile pour les estimations et pour <b>tout terminer</b>. <b>« Fini à 95 % = pas fini. »</b></p>
+<h3>Burn Down et Burn Up</h3>
+<ul>
+<li><b>Burn Down</b> : travail restant (points, heures) en fonction des jours du sprint, courbe prévue vs réelle. <b>Utile</b> pour suivre l'avancement et réagir vite.</li>
+<li><b>Limites</b> : ne montre pas quelles tâches sont faites (donc si on va vers le goal), le travail commencé mais pas fini est invisible, et si on a surestimé on peut être en avance alors que le graphe semble mauvais. C'est un <b>signal à interpréter</b>.</li>
+<li><b>Burn Up</b> : travail réalisé qui monte vers le total prévu. Si en retard : <b>A</b> livrer tout plus tard (on ne prolonge normalement jamais un sprint) ou <b>B</b> livrer moins à la date prévue (on reporte ce qui n'est pas fini).</li>
+</ul>
+<h3>US non terminée en fin de sprint</h3>
+<p>Elle est <b>retirée du sprint</b> et remise dans le backlog ; elle sera <b>réestimée</b> au prochain Sprint Planning. Une tâche terminée l'est complètement : review, tests, doc. Bien découper les US permet de mieux voir l'avancement.</p>
+<p><b>Transparence</b> (daily, review) = meilleures décisions.</p>
+
+<h2 id="c4">4. Analyse : EPIC, backlog et User Stories</h2>
+<h3>Étapes de l'analyse</h3>
+<ol>
+<li><b>Commencer dès que possible</b>, par l'analyse et pas la technologie : discuter avec le client, poser des questions, faire des maquettes, lister contraintes et critères. Souvent le client ne sait pas lui-même ce qu'il veut.</li>
+<li><b>Bien définir le projet</b> : texte, objectif, particularités, maquettes, client, besoins, utilisateurs.</li>
+<li><b>Lister les fonctionnalités</b> utiles aux utilisateurs, triées par importance pour le client (avec une valeur), sous forme d'US. L'ensemble des US triées forme le <b>Backlog</b>.</li>
+<li>Découper d'abord en <b>EPICs</b>.</li>
+</ol>
+<ul>
+<li><b>Utilisateurs / personas</b> : visiteur, membre inscrit, membre connecté, administrateur, modérateur… On développe une fonctionnalité <b>pour un utilisateur</b>, jamais pour un membre de l'équipe (développeur, analyste…).</li>
+<li><b>EPIC</b> : regroupement de fonctionnalités (US) qui ont un <b>lien logique</b> et racontent une histoire ensemble. Projet → EPICs → US (le client comprend) → tâches techniques (les développeurs comprennent). Il existe aussi d'autres niveaux (themes, features).</li>
+<li><b>Contraintes</b> : budget, délai, support visé, qui maintient, technologies imposées, performances, quantité de données, stabilité…</li>
+<li><b>Choix techniques</b> : <b>seulement après</b> l'analyse, en fonction des besoins et contraintes (tableaux de comparaison).</li>
+</ul>
+<h3>Une User Story</h3>
+<div class="cle"><b>Format du titre</b> : « <b>En tant que</b> [utilisateur], <b>je veux</b> [action], <b>afin de</b> [but] ». On sait pour qui, quoi et pourquoi.<br>Ex. : « En tant que client connecté, je veux accéder au montant de mon compte courant afin de savoir combien il me reste. »</div>
+<p>Caractéristiques : apporte de la <b>valeur</b> au client (pas une simple tâche technique), <b>numérotée et triée</b> par importance, <b>compréhensible</b> par le client, <b>bien découpée</b> (un seul problème à la fois), <b>clairement délimitée</b> (début, fin, comportement attendu).</p>
+<h4>Contenu d'une US</h4>
+<ol>
+<li><b>Titre</b> au format ci-dessus.</li>
+<li><b>Données</b> : numéro unique, numéro d'importance (priorité), <b>valeur business</b>.</li>
+<li><b>Description</b> claire et complète + <b>maquettes</b>. Ne pas laisser de place à l'interprétation (colonnes, ordre, pagination, longueur max des champs, validations, messages d'erreur…).</li>
+<li><b>Critères d'acceptation</b> : définissent quand la fonctionnalité est complète, sous forme de <b>scénarios de test</b> (ou de liste) : <b>Given / When / Then</b> (Étant donné une condition, Quand je fais une action, Alors j'attends un résultat). Il faut des scénarios pour quand tout va bien <b>et pour les cas d'erreur</b>. Un testeur doit pouvoir valider l'US avec.</li>
+<li><b>Liens et infos</b> : autres US prérequises, infos utiles.</li>
+<li><b>Sous-tâches techniques</b> : seulement quand l'US est validée et va être implémentée, par et pour les développeurs (librairies, API…). On définit d'abord <b>fonctionnellement</b>, ensuite techniquement.</li>
+</ol>
+<h4>Niveau de détail progressif</h4>
+<ul>
+<li>Première réflexion : titre bien formulé + numéro d'ordre.</li>
+<li>Fonctionnalité à venir (prioritaire) : + bien découpée et ordonnée, description + maquette, critères d'acceptation.</li>
+<li>Prête à implémenter : + sous-tâches, estimation de complexité, infos techniques.</li>
+</ul>
+<p><b>Quand détailler ?</b> D'abord les plus <b>prioritaires</b> (d'où l'importance de trier). Il est risqué de détailler des US pour « dans longtemps » : les envies peuvent changer, ou l'équipe n'y arrivera jamais. Le backlog évolue.</p>
+<p><b>Taille</b> : une US ajoute une fonctionnalité entière, idéalement <b>pas plus d'une journée</b>, <b>un seul concept</b>. Une page web peut être découpée en plusieurs US.</p>
+<h3>US, tâche technique et tâche non technique</h3>
+<table>
+<tr><th>Type</th><th>Définition</th><th>Exemple</th></tr>
+<tr><td><b>User Story</b></td><td>Ajoute une fonctionnalité utile pour le client</td><td>En tant que visiteur, je veux voir la température du moment afin de savoir comment m'habiller.</td></tr>
+<tr><td><b>Tâche technique (TT)</b></td><td>Nécessaire au projet mais n'apporte <b>pas directement de plus-value fonctionnelle</b>. Sous-tâche d'une US, ou TT seule si trop grosse.</td><td>Récupérer la valeur météo, créer la page, afficher la température, afficher un logo. TT seule : installer la base de données, les outils de test.</td></tr>
+<tr><td><b>Tâche non technique</b></td><td>Utile mais pas technique</td><td>Rendez-vous client, logo, louer une imprimante 3D, formation, organiser les réunions.</td></tr>
+</table>
+<p><b>US personnelle</b> (projet d'intégration) : non triviale, idéalement prioritaire, backend + frontend, spécifique au projet (pas inscription/connexion), très détaillée. Ce n'est pas une règle Scrum : objectif pédagogique.</p>
+<h3>Exercice type (slide du cours Lean)</h3>
+<p>« Les secrétaires doivent pouvoir accéder à une page listant les élèves. Pour chaque élève, il faut accéder à ses informations détaillées. » Voir la réponse modèle dans l'onglet <b>Questions probables</b>.</p>
+
+<h2 id="c5">5. Gestionnaire de tâches</h2>
+<p>Pour gérer une équipe, il faut : un outil de <b>gestion de code</b> (git : GitHub, GitLab, Bitbucket), un outil de <b>communication</b> (Slack, Discord, Teams), un outil de <b>gestion de projet</b> (Jira, GitHub Project, Notion, Azure Boards, Trello, Asana), un <b>wiki</b> et partage de documents, parfois un outil de gestion du temps.</p>
+<h3>Colonnes du tableau (type Kanban)</h3>
+<table>
+<tr><th>Colonne</th><th>Rôle</th></tr>
+<tr><td><b>Backlog</b> (Stories)</td><td>Tout ce qu'il y a à faire, trié par priorité ; les premières suffisamment détaillées. Évolue pendant le projet.</td></tr>
+<tr><td><b>To do / Ready</b> (Sprint Backlog)</td><td>Tâches validées, à implémenter maintenant, <b>pas encore démarrées</b>. Un dev disponible vient y piocher.</td></tr>
+<tr><td><b>Doing / In progress</b></td><td>On s'<b>assigne</b> la tâche en la déplaçant. Idéalement <b>une personne par tâche, une tâche par personne</b> : terminer avant de passer à la suivante.</td></tr>
+<tr><td><b>To review</b></td><td>Un <b>autre membre</b> vérifie les critères d'acceptation / DoD et le respect de l'architecture et des guidelines. Apporte un autre regard, limite les oublis.</td></tr>
+<tr><td><b>Done</b></td><td>Terminé, validé, testé, prêt à déployer. Le reviewer la déplace. Si problème, elle repart en Doing (voire To do).</td></tr>
+</table>
+<p>Autres colonnes possibles : À tester, Bloqué, À corriger, Général, À analyser, Idées, À déployer.</p>
+<h3>Template de description d'une US dans l'outil</h3>
+<pre>USxx – Titre de type User Story
+## 1. DESCRIPTION
+## 2. MAQUETTES
+## 3. CRITÈRES DE VALIDATION
+--------------------------------   (au-dessus : fonctionnel, pour le client)
+## 4. PRÉREQUIS (ET DÉPENDANCES)
+## 5. INFOS TECHNIQUES UTILES
+## (6. LISTE TÂCHES TECHNIQUES)    (en dessous : technique, pour les devs)</pre>
+<h3>Champs (fields)</h3>
+<table>
+<tr><th>Champ</th><th>Contenu / quand le remplir</th></tr>
+<tr><td>Status</td><td>Backlog, Ready, In progress, In review, Done</td></tr>
+<tr><td>Epic</td><td>L'EPIC de rattachement</td></tr>
+<tr><td>Task type</td><td><b>US</b>, <b>US-TT</b> (tâche technique d'une US, même numéro de priorité que sa US), <b>US Perso</b>, <b>TT</b> (tâche technique seule), <b>Autre</b></td></tr>
+<tr><td>Priority</td><td>Un <b>nombre</b> (conseillé) : code unique + critère de tri global. Pas « grand / moyen / petit ».</td></tr>
+<tr><td>Estimate hours</td><td>Quand la tâche passe en <b>Ready</b> (voire Doing)</td></tr>
+<tr><td>Start date</td><td>Quand elle passe en <b>Doing</b></td></tr>
+<tr><td>End date + Real hours</td><td>Quand elle passe en <b>Review</b></td></tr>
+<tr><td>Sprint, Assignee</td><td>Numéro du sprint ; une seule personne assignée, qui s'assigne elle-même</td></tr>
+</table>
+<h3>Draft vs Issue (GitHub Project)</h3>
+<ul>
+<li><b>Draft</b> : tâche créée même sans repository git.</li>
+<li><b>Issue</b> : liée à un repo, changements d'état historisés, commentaires faciles, <b>numéro utilisable dans les commits</b>. Mettre l'id dans le message de commit permet de voir les commits depuis l'issue et inversement.</li>
+<li>Convertir en issue <b>dès que le repo existe</b>. Il faut activer les issues dans les options du repo. Un project peut avoir des issues de plusieurs repos.</li>
+</ul>
+<div class="cle"><b>Règles d'or</b> : l'état du gestionnaire doit refléter l'état du projet ; <b>chacun</b> s'assigne et déplace ses tâches (pas un seul motivé qui fait tout) ; <b>tout travail est une tâche</b> (sinon on la crée) ; une, voire deux tâches en cours maximum.</div>
+
+<h2 id="c6">6. Sprint Planning et Planning Poker</h2>
+<p>Le Sprint Planning définit ce qui sera fait dans le sprint. C'est <b>l'équipe ensemble</b> qui décide, à partir des <b>story points</b> des US et de la <b>vélocité</b> de l'équipe (nombre de points qu'elle réalise habituellement par sprint).</p>
+<p><b>Exemple du cours</b> : vélocité 60, on prend les US prioritaires jusqu'à 57 points (la suivante ferait dépasser).</p>
+<h3>Pourquoi le Planning Poker</h3>
+<p>Déterminer ensemble les story points ; partager les visions et clarifier ; chacun donne son avis et il compte, <b>sans être influencé</b> (révélation simultanée). Origine : James Grenning, popularisé par Mike Cohn.</p>
+<h3>Déroulement</h3>
+<ol>
+<li>Le <b>Scrum Master</b> anime ; tout le monde participe.</li>
+<li>Tout le monde autour d'une table, chacun voit les autres.</li>
+<li>Le <b>Product Owner</b> explique la prochaine US la plus prioritaire.</li>
+<li>Questions au PO, discussion du périmètre et des conditions de « terminé ».</li>
+<li>Chacun choisit une carte et la pose <b>face cachée</b>.</li>
+<li>Au signal, on <b>retourne toutes les cartes en même temps</b>.</li>
+<li>Pas d'unanimité → on discute (ceux qui ont mis le plus haut et le plus bas s'expliquent).</li>
+<li>On recommence jusqu'au consensus.</li>
+</ol>
+<h3>Cas particuliers</h3>
+<table>
+<tr><th>Situation</th><th>Réaction</th></tr>
+<tr><td>Pas d'accord</td><td>Prendre l'estimation la <b>plus pessimiste</b> (la plus haute). La moyenne est possible mais déconseillée.</td></tr>
+<tr><td>Quand s'arrêter ?</td><td>Quand le total du sprint atteint la vélocité de l'équipe.</td></tr>
+<tr><td>Premier sprint</td><td>Vélocité inconnue : on s'arrête quand la quantité semble cohérente ; cela définit la première vélocité.</td></tr>
+<tr><td>Sprint précédent raté ou dépassé</td><td>On adapte la vélocité visée.</td></tr>
+<tr><td>Congés, malades</td><td>On réduit la vélocité du sprint.</td></tr>
+<tr><td>Dernière US trop grosse, ou problème technique</td><td>On la garde pour le sprint suivant et on prend une US plus petite, <b>avec l'accord du PO</b>.</td></tr>
+<tr><td>Point de départ</td><td>Choisir arbitrairement une tâche bien connue de tous comme <b>référence</b> (ex. 5 points).</td></tr>
+<tr><td>Échelle bizarre</td><td>Trop petite (10) : difficile de différencier ; trop grande (500) : peu lisible. Une tâche standard d'une journée ≈ <b>3 à 8 points</b>. On peut corriger en ×2 ou ÷2.</td></tr>
+</table>
+<div class="cle"><b>Pourquoi des points plutôt que des heures ?</b> Les heures créent de la <b>pression</b> et une <b>illusion de précision</b> ; on ne sait souvent pas combien de temps il faudra ; les devs n'ont pas tous la même vitesse ; l'équipe peut <b>augmenter sa vélocité</b> avec des sprints de même durée ; les points englobent les <b>risques et imprévus</b> et donnent une vision globale ; les heures sont rigides, les points plus souples.</div>
+<p>Workshop : backlog validé (ordonné, US prioritaires décrites, Todo et In progress vides, tâches non finies remises en haut du Backlog), Sprint Planning, résultat (points, US en Todo), mini-rapport wiki (date, lieu, présents, US et points, vélocité, discussions). Cotation 4 × 5/20.</p>
+
+<h2 id="c7">7. Pull requests et conflits</h2>
+<ul>
+<li>Une PR <b>n'est pas une commande Git</b> : c'est une fonctionnalité de <b>GitHub</b> pour la collaboration, une demande officielle : « j'ai fini, peut-on intégrer dans le main ? »</li>
+<li>Elle est <b>indissociable d'une branche</b> : tout push sur la branche apparaît dans la PR, même après sa création (on peut donc l'ouvrir tôt).</li>
+<li>Dans la page de la PR : voir les changements (lignes ajoutées en vert / supprimées en rouge), vérifier les conflits automatiquement, discuter et valider.</li>
+<li>Choix des branches : on prend <b>compare</b> (sa branche) et on le met dans <b>base</b> (main).</li>
+</ul>
+<h3>Merge local sans PR</h3>
+<pre>git switch main      # on se place sur la branche qui REÇOIT
+git pull             # mettre la destination à jour
+git merge feature-x  # fusion locale
+git push             # publier</pre>
+<p><b>Risques</b> : casser le main pour tout le monde sans filet ; historique sale difficile à nettoyer ; écrasement silencieux de travail. Avantages du local : rapide, pas besoin d'internet sauf pour le push.</p>
+<table>
+<tr><th></th><th>Merge local</th><th>Pull Request</th></tr>
+<tr><td>Nature</td><td>Action <b>immédiate et solitaire</b></td><td>Action <b>différée et collective</b></td></tr>
+<tr><td>Où</td><td>Sur ton ordinateur</td><td>GitHub <b>simule</b> le merge, l'affiche, et ne le fait réellement sur le serveur qu'au clic sur « Merge »</td></tr>
+<tr><td>Avantages</td><td>Rapide, hors ligne</td><td>Tout le monde voit, on peut annuler (fermer la PR), GitHub vérifie les erreurs, review possible</td></tr>
+</table>
+<div class="cle"><b>Bonne pratique</b> : tout code mergé dans le main doit d'abord être <b>validé par quelqu'un qui ne l'a pas codé</b> (review). Merger <b>le plus régulièrement possible</b> et résoudre les conflits immédiatement.</div>
+<h3>Conflits</h3>
+<p>Un conflit <b>n'est pas un bug</b> : Git est prudent et demande à un humain de décider plutôt que choisir au hasard.</p>
+<pre>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+ma version
+=======
+la version de l'autre
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; nom-de-la-branche</pre>
+<p>Supprimer les 3 balises et garder le code gagnant (ou un mélange). S'il reste un chevron : <i>SyntaxError</i>.</p>
+<p><b>Résolution</b> (depuis sa branche) : <code>git pull origin main</code> → corriger dans l'IDE → <code>git add .</code> → <code>git commit -m "Résout le conflit…"</code> → <code>git push</code>. La PR se met à jour et devient verte. On évite l'éditeur de GitHub pour du code : erreurs invisibles et <b>impossible de tester</b> (ok pour un README).</p>
+<h3>Workflow complet en 9 étapes</h3>
+<ol>
+<li>Créer le repo GitHub. 2. <code>git clone &lt;url&gt;</code>. 3. <code>git switch -c prenom/ma-tache</code>.</li>
+<li value="4">Coder et commit : <code>git add .</code>, <code>git commit -m "Verbe d'action + description"</code>.</li>
+<li>Mettre à jour : première fois <code>git push --set-upstream origin prenom/ma-tache</code>, puis <code>git pull</code>.</li>
+<li><code>git push</code>.</li>
+<li>Récupérer le travail des autres : <code>git switch main</code> + <code>git pull</code>.</li>
+<li>PR sur GitHub (Create, Merge), puis récupérer le main en local.</li>
+<li>Nettoyer : « Delete branch » sur GitHub puis <code>git branch -d prenom/ma-tache</code>.</li>
+</ol>
+
+<h2 id="c8">8. CI / CD et DevOps</h2>
+<table>
+<tr><th>Pratique</th><th>Définition</th></tr>
+<tr><td><b>Intégration continue (CI)</b></td><td>Vérifier <b>à chaque modification</b> du code qu'elle ne produit <b>pas de régression</b>. But : détecter les problèmes d'intégration au plus tôt ; automatise les tests, améliore la qualité.</td></tr>
+<tr><td><b>Livraison continue</b> (Continuous Delivery)</td><td>Cycles courts : le logiciel est <b>déployable à tout moment</b>. « On <b>peut</b> déployer chaque petit changement en production quand on veut » → c'est un <b>choix du client</b>. Plus incrémental, moins de risques.</td></tr>
+<tr><td><b>Déploiement continu</b> (Continuous Deployment)</td><td>« On <b>déploie</b> chaque petit changement en production », automatiquement.</td></tr>
+<tr><td><b>CI/CD</b></td><td>Combinaison des deux ; comble le fossé entre dev et exploitation ; impose l'automatisation du build, des tests et du déploiement. Au centre du DevOps.</td></tr>
+</table>
+<p>Objectifs de la livraison continue : réduire les <b>risques</b>, « Done » = <b>progrès réel</b>, permettre l'<b>agilité</b>. Encore : « si ça fait mal, faites-le plus souvent ».</p>
+<h3>Deployment pipeline</h3>
+<p>Suivi de tâches → contrôle de version → compilation → tests unitaires → déploiement automatique Dev → tests UI → Acc → Prod, avec des <b>métriques</b>. Le maître mot : <b>automatisation</b>.</p>
+<ul>
+<li><b>Contrôle de source</b> : centralisation, backup, historique, versions en parallèle ; on y met le code, les schémas DB, les configurations, les scripts.</li>
+<li><b>Métriques</b> : analyse statique, résultats de tests, <b>couverture de code</b> (quelles lignes sont exécutées par les tests ; ex. un test de Add n'appelle pas Multiply), tendances, règles de l'équipe.</li>
+</ul>
+<h3>Environnements</h3>
+<table><tr><th>Local</th><th>Développement</th><th>Acceptance</th><th>Production</th></tr>
+<tr><td>Expérimentations</td><td>Intégration, tests</td><td>Démo client, tests utilisateurs, <b>égal à la prod</b></td><td>Le serveur réel</td></tr></table>
+<p>Attention au <b>RGPD</b> (données réelles hors prod) et au coût de maintenance. Autres : simulation, test…</p>
+<h3>Techniques de déploiement</h3>
+<table>
+<tr><th>Technique</th><th>Principe</th><th>+ / −</th></tr>
+<tr><td><b>Blue/Green deployment</b></td><td>Deux environnements de prod ; on déploie la V2 sur l'inactif, on teste, puis on bascule le trafic.</td><td>+ tests de la nouvelle version, <b>pas de coupure</b>, <b>rollback instantané</b>. − compliqué si changements de base de données ; pendant le déploiement la capacité diminue.</td></tr>
+<tr><td><b>Feature toggle</b></td><td>Le code de la nouvelle fonctionnalité est en prod mais désactivé (show = no), activé plus tard (ex. campagne promo).</td><td>+ <b>permet l'intégration continue</b> même pour une feature pas finie. − coût de développement, tests multipliés, maintenance lourde, il faut les nettoyer. Alternative : code pas encore appelé.</td></tr>
+<tr><td><b>Canary release</b></td><td>Tester une version sur <b>quelques utilisateurs</b> (employés, communauté, région) <b>pour se rassurer</b>.</td><td>Via feature toggle ou blue/green.</td></tr>
+<tr><td><b>A/B testing</b></td><td><b>Comparer les résultats de 2 versions</b> (ex. 23 % vs 47 % de conversion).</td><td>Via feature toggle ou blue/green.</td></tr>
+</table>
+<h3>DevOps</h3>
+<ul>
+<li>Waterfall : Analyse, Dev, Test, Déploiement, Maintenance séparés. Agile : unifie analyse, dev et test. <b>DevOps</b> : unifie aussi le <b>déploiement et l'exploitation (Ops)</b>.</li>
+<li>Historique : <b>Patrick Debois, Gand 2009</b> (DevOpsDays), puis Sydney 2010.</li>
+<li><b>DevOps = Culture + Outils</b>. Les outils sont faciles, la culture est difficile (rappel de la 1re valeur agile).</li>
+<li>Définition : unification du dev et de l'administration des infrastructures (ops) ; plus d'implication et de responsabilisation ; <b>automatisation et monitoring de toutes les étapes</b> du dev à l'exploitation → cycles plus courts, déploiements plus fréquents.</li>
+<li>DevOps moderne : <b>développement, test, intégration, déploiement et surveillance continus</b>.</li>
+<li><b>Responsabilité partagée</b> : moins de « c'est de leur faute », tout le monde peut être appelé à 2 h du matin. Même bureau : travailler ensemble dès le début, apprendre de l'utilisation réelle.</li>
+<li><b>PaaS</b> : plateforme cloud complète ; le client maintient ses applications, le fournisseur maintient la plateforme (matériel, serveurs, logiciels de base). Donne autonomie et compétence aux devs.</li>
+<li><b>Audit</b> : les pratiques agiles (source control, CI, tests et déploiements automatisés) rendent l'audit rigoureux et la mise en prod facile, rapide et sûre.</li>
+<li><b>Infrastructure as Code (IaC)</b> : gérer l'infrastructure par des fichiers descripteurs ou scripts versionnés. Résout les serveurs trop vieux, compliqués, aux réglages inconnus. Avantages : historique, backup des configs, retour en arrière, <b>serveurs identiques</b>, Desired State Configuration, livraison continue de l'infra.</li>
+<li><b>Phoenix servers</b> : on recrée régulièrement le serveur à neuf, aucune vieille configuration ne traîne.</li>
+<li><b>Chaos Engineering</b> : « crevez vos pneus chaque semaine et vous saurez » : provoquer des pannes volontaires pour tester la résilience ; connaissance par l'expérimentation ; objectif auto-recovery 24/7.</li>
+</ul>
+
+<h2 id="c9">9. Lean Software Development</h2>
+<h3>Historique</h3>
+<p>Taylor (Scientific Management, ~1910) → Henry Ford → famille Toyoda → <b>W. Edwards Deming</b> (qualité) → <b>Taiichi Ohno, Toyota Production System</b> : <b>Just-in-Time (pull)</b>, <b>Stop-the-line</b>, processus défini par les travailleurs. TPS = Lean Production → Lean Product Development → <b>Lean Software Development (2003, Mary et Tom Poppendieck)</b>.</p>
+<p>Définition : livrer rapidement des produits de haute qualité, en répondant avec flexibilité aux changements, en optimisant l'ensemble du processus, avec le <b>minimum de gaspillage</b> et une amélioration continue.</p>
+<div class="cle"><b>À savoir par cœur : les 7 principes Lean</b>
+<ol>
+<li><b>Éliminer le gaspillage</b> (Eliminate waste)</li>
+<li><b>Amplifier l'apprentissage</b> (Amplify learning)</li>
+<li><b>Décider le plus tard possible</b> (Decide as late as possible)</li>
+<li><b>Livrer le plus vite possible</b> (Deliver as fast as possible)</li>
+<li><b>Responsabiliser l'équipe</b> (Empower the team)</li>
+<li><b>Intégrer la qualité</b> (Build integrity in)</li>
+<li><b>Optimiser l'ensemble</b> (See the whole)</li>
+</ol></div>
+<table>
+<tr><th>Principe</th><th>Ce qu'il faut retenir</th></tr>
+<tr><td>1. Éliminer le gaspillage</td><td>Tout ce qui n'apporte pas de valeur au client. <b>8 gaspillages</b> : travail en cours (partiellement fait), procédures inutiles, fonctionnalités inutiles, <b>task switching</b>, attente, mouvements (transferts), défauts, management. Outil : <b>Value Stream Mapping</b>. Minimiser le travail en cours. Trouver le bon équilibre.</td></tr>
+<tr><td>2. Amplifier l'apprentissage</td><td>Le dev n'est pas de la production : il faut essayer. Cycle <b>PDCA</b> : Plan (écrire la recette), Do (faire le repas), Check (goûter), Act (adapter). Le waterfall manque de boucle de feedback.</td></tr>
+<tr><td>3. Décider le plus tard possible</td><td>Décision basée sur la <b>connaissance</b> plutôt que sur la spéculation ; créer des options (ex. ORM pour ne pas choisir la DB tout de suite). Une option a un coût mais donne un design flexible et une meilleure décision. Il faut accepter l'incertitude, <b>mais ne pas décider trop tard</b> (dernier moment responsable).</td></tr>
+<tr><td>4. Livrer vite</td><td>Comme en usine : préparer à l'avance (inventaire) = risque de jeter. En logiciel, le stock = code pas testé, pas intégré, pas en production. Livraison continue, cycles courts.</td></tr>
+<tr><td>5. Responsabiliser l'équipe</td><td>1982 : GM copie les <b>pratiques</b> de Toyota mais <b>pas les principes humains</b> (respect, bon environnement, participation, autonomie)… or c'est ça qui comptait.</td></tr>
+<tr><td>6. Intégrer la qualité</td><td>Dès le début, via refactoring, tests automatisés, TDD, CI, design flexible.</td></tr>
+<tr><td>7. Optimiser l'ensemble</td><td>Mesurer et optimiser au niveau entreprise, pas d'une partie (individu, équipe) ; attention aux réductions de coûts locales. Vision systémique.</td></tr>
+</table>
+<p><b>Kanban dans le Lean</b> : gestion des stocks Just-In-Time (pull) ; chacun sait sur quoi travailler ; sans carte, on aide un collègue au lieu d'empiler du stock.</p>
+
+<h2 id="c10">10. Lean Startup</h2>
+<p><b>Eric Ries, 2008</b> : méthode pour arriver à un <b>business durable</b>. Problème : une startup n'a pas de clients pour définir le produit, sa stratégie repose sur des <b>hypothèses souvent fausses</b>.</p>
+<div class="cle"><b>5 principes</b> : les entrepreneurs sont partout ; l'entrepreneuriat est du management (mais pas celui de Taylor) ; apprentissage validé ; <b>Build-Measure-Learn</b> ; comptabilité de l'innovation (innovation accounting).</div>
+<table>
+<tr><th>Concept</th><th>Définition</th></tr>
+<tr><td><b>Build – Measure – Learn</b></td><td>Cycle fondamental : construire vite un MVP, mesurer son succès, apprendre pour ajuster ou pivoter. <b>Il faut accélérer la boucle</b> ; 1 tour = 1 pivot possible.</td></tr>
+<tr><td><b>MVP</b> (Produit Minimum Viable)</td><td>Version avec <b>juste assez de fonctionnalités</b> pour satisfaire les premiers utilisateurs et apprendre un maximum avec un minimum d'effort.</td></tr>
+<tr><td><b>Mesure</b></td><td>Recueillir et analyser des données sur l'usage réel.</td></tr>
+<tr><td><b>Apprentissage validé</b></td><td>Compréhension basée sur des <b>mesures et retours d'utilisateurs réels</b>, pas sur des hypothèses. Après l'expérience, on risque de jeter du code, quelle que soit sa qualité.</td></tr>
+<tr><td><b>Pivot / persévérer</b></td><td>Pivoter = <b>changer une chose en gardant le reste</b>. Les startups qui réussissent n'ont pas de meilleures idées, mais pivotent souvent. Question : combien de pivots peut-on se permettre avant de manquer d'argent ? Réduire l'intervalle augmente les chances.</td></tr>
+<tr><td><b>Innovation accounting</b></td><td>1. Établir clairement où on en est ; 2. voir le progrès (ex. nombre d'utilisateurs) ; 3. <b>définir à l'avance une date</b> pour décider de pivoter ou persévérer.</td></tr>
+</table>
+<p><b>« Réaliser parfaitement un produit dont personne n'a besoin est souvent un pire gaspillage que mal réaliser un produit. »</b> Échecs cités : Concord (Sony), Juicero, Stadia, Quibi, Google Glass, Segway, Zune, New Coke. Pivots réussis : Instagram, Slack, YouTube, Twitter, Play-Doh, Shopify, Flickr, Groupon, PayPal, Twitch, papier bulle.</p>
+<h3>Lean Canvas</h3>
+<p>Inspiré du Business Model Canvas. <b>Quand</b> : au début d'un projet, pour clarifier une idée, aligner une équipe. <b>Pourquoi</b> : résumer le modèle business sur <b>une page</b>, valider l'idée avant de développer, identifier les risques (client, problème, revenu, coût), prioriser ce qu'il faut tester.</p>
+<p><b>BMC</b> : centré sur l'<b>entreprise existante</b> (partenaires, activités clés, ressources). <b>Lean Canvas</b> : centré sur l'<b>idée à tester</b> (problème, solution, risques, avantage compétitif).</p>
+
+<h2 id="c11">11. Kanban</h2>
+<table>
+<tr><th></th><th>Scrum</th><th>Kanban</th></tr>
+<tr><td>Tableau</td><td><b>Scrum board</b> : tâches du sprint en cours, réinitialisé à chaque sprint</td><td><b>Kanban board</b> : <b>flux continu</b> de travail, avec des <b>limites de WIP</b> (Work In Progress) par colonne</td></tr>
+<tr><td>Fondement</td><td>Manifeste Agile</td><td>Principes <b>Lean</b></td></tr>
+<tr><td>Focus</td><td>Livrer un maximum de valeur, fonctionnalité par fonctionnalité, en sprints</td><td><b>Éliminer / réduire le gaspillage</b>, fluidifier le flux</td></tr>
+<tr><td>Usage typique</td><td>Développement de produit</td><td>Flux continu, souvent <b>maintenance</b></td></tr>
+</table>
+<p>Kanban = système <b>pull</b> : on ne tire une nouvelle tâche que quand on a de la place (limite WIP), ce qui évite le travail en cours et le task switching (deux gaspillages Lean).</p>
+
+<h2 id="c12">12. Outils DevOps vus au cours</h2>
+<p>Les outils se rangent selon l'étape du pipeline ou le pilier d'observabilité qu'ils couvrent. Ce qu'il faut savoir, c'est <b>à quoi sert chaque outil et quand l'utiliser</b>.</p>
+<table>
+<tr><th>Outil</th><th>Catégorie</th><th>À quoi il sert</th><th>Le concept à retenir</th></tr>
+<tr><td><b>Jenkins</b></td><td>CI/CD</td><td>Serveur d'automatisation qui exécute les pipelines (build, tests, analyse, déploiement) à chaque push</td><td><b>Pipeline as code</b> (Jenkinsfile versionné), stages, agents</td></tr>
+<tr><td><b>SonarQube</b></td><td>Qualité / sécurité du code</td><td><b>Analyse statique</b> : bugs, code smells, vulnérabilités, duplications, couverture de tests</td><td><b>Quality Gate</b> : seuils à respecter, peut bloquer le merge</td></tr>
+<tr><td><b>K6</b></td><td>Tests</td><td><b>Tests de charge et de performance</b> en simulant des utilisateurs virtuels (VUs)</td><td><b>Thresholds</b> : critères de réussite (ex. p95 &lt; 500 ms) qui font échouer le test</td></tr>
+<tr><td><b>Nuclei</b></td><td>Sécurité (DevSecOps)</td><td><b>Scanner de vulnérabilités</b> sur une application qui tourne</td><td><b>Templates</b> YAML, un par vulnérabilité ou mauvaise config ; seulement sur des cibles autorisées</td></tr>
+<tr><td><b>Ansible</b></td><td>Infrastructure as Code</td><td><b>Gestion de configuration</b> et déploiement de serveurs</td><td><b>Agentless</b> (SSH), <b>playbooks</b> YAML, <b>idempotent</b> (même état final si on relance)</td></tr>
+<tr><td><b>Prometheus</b></td><td>Observabilité : métriques</td><td>Collecte et stocke des <b>métriques</b> (séries temporelles) et déclenche des alertes</td><td>Modèle <b>pull</b> (scrape de /metrics), PromQL, Alertmanager</td></tr>
+<tr><td><b>Loki</b></td><td>Observabilité : logs</td><td><b>Agrégation et recherche de logs</b>, affichés dans Grafana</td><td>N'indexe que les <b>labels</b>, pas le contenu : léger ; LogQL</td></tr>
+<tr><td><b>Jaeger</b></td><td>Observabilité : traces</td><td><b>Traçage distribué</b> : suivre une requête à travers les microservices</td><td><b>Trace</b> = ensemble de <b>spans</b> (opérations chronométrées) ; OpenTelemetry</td></tr>
+<tr><td><b>Uptime Kuma</b></td><td>Monitoring de disponibilité</td><td>Vérifie régulièrement qu'un service répond (HTTP, ping, TCP…), notifie en cas de panne, page de statut</td><td>Vue <b>de l'extérieur</b> (boîte noire), contrairement à Prometheus qui mesure l'intérieur</td></tr>
+</table>
+<div class="cle"><b>À savoir</b> : les <b>3 piliers de l'observabilité</b> sont les métriques (Prometheus), les logs (Loki) et les traces (Jaeger). <b>Statique</b> (sans exécuter) : SonarQube. <b>Dynamique</b> (sur l'appli qui tourne) : K6, Nuclei, Uptime Kuma. Intégrer SonarQube et Nuclei au pipeline Jenkins, c'est du <b>DevSecOps</b>.</div>
+<p>Exemple de pipeline qui les relie : push → <b>Jenkins</b> lance le build et les tests unitaires → <b>SonarQube</b> (Quality Gate) → déploiement de l'environnement par <b>Ansible</b> → <b>K6</b> (charge) et <b>Nuclei</b> (sécurité) sur l'environnement de test → mise en production → surveillance par <b>Prometheus</b>, <b>Loki</b>, <b>Jaeger</b> et <b>Uptime Kuma</b>.</p>
+
+<h2 id="c13">13. Sécurité : NIS2, ISO 27001 et CyFun</h2>
+<table>
+<tr><th></th><th>NIS2</th><th>ISO/IEC 27001</th><th>CyFun (CyberFundamentals)</th></tr>
+<tr><td>Nature</td><td><b>Directive européenne</b> (UE 2022/2555) : obligation légale</td><td><b>Norme internationale</b> volontaire et <b>certifiable</b></td><td><b>Cadre belge</b> du CCB</td></tr>
+<tr><td>Objet</td><td>Niveau élevé commun de cybersécurité dans l'UE : gestion des risques et notification des incidents</td><td>Exigences d'un <b>SMSI</b> (système de management de la sécurité de l'information), basé sur l'analyse de risques et l'amélioration continue (PDCA)</td><td>Mesures concrètes par <b>niveaux de maturité</b> : Small, Basic, Important, Essential</td></tr>
+<tr><td>Points clés</td><td>Entités <b>essentielles</b> ou <b>importantes</b> ; <b>direction responsable</b> ; notification <b>24 h / 72 h / 1 mois</b> ; amendes jusqu'à <b>10 M€ ou 2 %</b> du CA mondial (essentielles), 7 M€ ou 1,4 % (importantes). Belgique : loi du 26 avril 2024, en vigueur le 18 octobre 2024, autorité <b>CCB</b></td><td>Annexe A (version 2022) : <b>93 mesures</b> en 4 thèmes : organisationnelles, humaines, physiques, technologiques. Certificat valable 3 ans avec audits annuels</td><td>Basé sur NIST CSF, ISO 27001, CIS Controls, IEC 62443. Les niveaux Important/Essential servent à <b>démontrer la conformité NIS2</b> en Belgique (comme une certification ISO 27001)</td></tr>
+</table>
+<div class="cle"><b>À retenir en une phrase</b> : NIS2 dit <b>ce qui est obligatoire</b> ; ISO 27001 et CyFun sont deux <b>façons de prouver</b> qu'on s'y conforme. Ne pas confondre avec le <b>RGPD</b>, qui protège les données personnelles.</div>
+<p><b>Lien avec le cours</b> : ces obligations poussent à automatiser la sécurité dans le pipeline (SonarQube, Nuclei), à journaliser et surveiller (Loki, Prometheus) pour détecter et notifier un incident à temps, et à versionner l'infrastructure (Ansible) pour l'audit.</p>
+</section>
+
+<!-- ===================== QUESTIONS PROBABLES ===================== -->
+<section class="view" id="v-questions" hidden>
+<h1>Questions probables (ouvertes)</h1>
+<p class="lead">Réponds d'abord seul, puis ouvre la réponse. Les étoiles indiquent la probabilité estimée (★★★ = quasi sûr).</p>
+<div id="qouvertes"></div>
+</section>
+
+<!-- ===================== QUIZ ===================== -->
+<section class="view" id="v-quiz" hidden>
+<h1>Quiz</h1>
+<p class="lead">Une question à la fois. Pour une seule réponse, clique et la correction s'affiche. Pour plusieurs réponses ou une association, clique sur « Vérifier ». Les flèches ← → du clavier changent de question.</p>
+<div class="bar"><label>Série : <select id="qzchap"></select></label>
+<button class="btn sec" id="qzmix">Mélanger</button>
+<button class="btn sec" id="qzreset">Remettre l'historique à zéro</button></div>
+<div class="score" id="qzscore"></div>
+<div id="qzone"></div>
+</section>
+
+<section class="view" id="v-blanc" hidden>
+<h1>Examen blanc</h1>
+<div id="ebzone"></div>
+</section>
+</main>
+
+<script>
+// ---------- navigation ----------
+const views=[...document.querySelectorAll('.view')];
+function show(v){views.forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));history.replaceState(null,'','#'+v);scrollTo(0,0)}
+document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
+const h=location.hash.slice(1);if(['synthese','questions','quiz','blanc'].includes(h))show(h);
+
+// ---------- questions ouvertes ----------
+const OUV=[
+['★★★','Agile','Cite les 4 valeurs du Manifeste Agile.','1) Les individus et leurs interactions plus que les processus et les outils. 2) Des logiciels opérationnels plus qu\'une documentation exhaustive. 3) La collaboration avec les clients plus que la négociation contractuelle. 4) L\'adaptation au changement plus que le suivi d\'un plan. (La droite a de la valeur, mais on valorise davantage la gauche.)'],
+['★★','Agile','Quand et par qui a été rédigé le Manifeste Agile ? Que contient-il ?','En février 2001 à Snowbird (Utah), par 17 experts du développement qui trouvaient le cycle en cascade inadapté. Il contient 4 valeurs et 12 principes. L\'Agile Alliance le promeut.'],
+['★★','Agile','Explique « Si ça fait mal, faites-le plus souvent » avec un exemple.','On a tendance à repousser ce qui est pénible (ex. intégrer son code avec celui des autres, déployer). Mais plus on attend, plus le travail accumulé rend l\'opération difficile. En le faisant souvent, chaque fois est petite et facile, et on automatise. C\'est la base de l\'intégration et de la livraison continues.'],
+['★★★','Story points','Qu\'est-ce qu\'un story point et pourquoi l\'utiliser plutôt que des heures ?','Estimation relative de l\'effort pour réaliser une US, influencée par la quantité de travail, la complexité, le risque et l\'incertitude. Pourquoi pas des heures : indépendant de la personne qui réalise ; évite la pression et l\'illusion de précision ; on ne sait souvent pas combien de temps ça prendra ; les devs ont des vitesses différentes ; la vélocité peut augmenter à durée de sprint constante ; englobe risques et imprévus ; plus souple et global.'],
+['★★','Story points','L\'équipe A fait 78 points par sprint de 2 semaines, l\'équipe B 60. Laquelle travaille le plus vite / le mieux ?','On ne peut pas le dire : les story points sont relatifs à l\'échelle propre de chaque équipe (story de référence différente). Comparer les vélocités entre équipes n\'a pas de sens, et un manager ne peut rien en conclure.'],
+['★★★','Scrum','Cite les 3 rôles, les 5 événements et les 3 artefacts de Scrum.','Rôles : Product Owner, Scrum Master, Développeurs. Événements : Sprint, Sprint Planning, Daily Scrum, Sprint Review, Sprint Retrospective. Artefacts : Product Backlog, Sprint Backlog, Increment.'],
+['★★★','Scrum','Rôle du Product Owner vs rôle du Scrum Master.','PO : représente le client, définit les fonctionnalités et les priorités (maximise la valeur), répond aux questions, valide le résultat, seul à gérer le Product Backlog. SM : « servant leader », fait respecter Scrum, protège l\'équipe de l\'extérieur, résout les impediments ; il anime notamment le Planning Poker.'],
+['★★','Scrum','Décris le Daily Scrum (durée, questions, but).','15 minutes, debout, chaque jour, même heure, même endroit, tous présents. Chacun dit ce qu\'il a fait hier, ce qu\'il va faire aujourd\'hui et ce qui le bloque. But : vérifier qu\'on est sur les rails et planifier les 24 h suivantes ; communication, partage, résolution d\'impediments, moins d\'autres réunions.'],
+['★★★','Scrum','Différence entre Sprint Review et Sprint Retrospective.','Review (max 4 h) : porte sur le PRODUIT ; démo au client des fonctionnalités finies, feedback, mise à jour du backlog. Retrospective (max 3 h) : porte sur le PROCESSUS ; ce qui a bien été, ce qui peut être amélioré, actions d\'amélioration (principe agile n°12).'],
+['★★','Scrum','Quelles sont les 3 parties du Sprint Planning ?','1. Why : le Sprint Goal (étape vers le Product Goal). 2. What : sélection des éléments du Product Backlog. 3. How : découpe en tâches, estimation, engagement. On s\'arrête quand la vélocité est atteinte.'],
+['★★','Scrum','Qu\'est-ce que la Definition of Done ? Exemple.','La liste des conditions pour qu\'une fonctionnalité soit considérée comme finie : code dans le source control, tests unitaires et d\'intégration, doc utilisateur à jour, review faite… Fini à 95 % = pas fini.'],
+['★★','Scrum','Avantages et limites du Burn Down Chart.','Avantages : suivre facilement l\'avancement du sprint et réagir vite. Limites : ne montre pas quelles tâches sont faites (avance-t-on vers le goal ?), le travail commencé mais pas fini est invisible, une surestimation peut faire paraître le graphe mauvais. C\'est un signal à interpréter.'],
+['★★','Scrum','Que fait-on d\'une US non terminée à la fin du sprint ?','On ne prolonge pas le sprint. Elle est retirée du sprint, remise dans le backlog (en haut selon sa priorité) et réestimée au prochain Sprint Planning.'],
+['★★★','Analyse','Quel est le format d\'une User Story ? Donne un exemple et le contenu complet attendu.','« En tant que [utilisateur], je veux [action], afin de [but]. » Ex. : En tant que visiteur, je veux voir la température du moment afin de savoir comment m\'habiller. Contenu : titre, numéro / priorité / valeur business, description + maquettes, critères d\'acceptation (Given/When/Then, cas normaux et d\'erreur), prérequis et liens, infos techniques et sous-tâches techniques quand elle est prête à implémenter.'],
+['★★★','Analyse','Différence entre US, tâche technique et EPIC.','EPIC : groupe d\'US liées logiquement (gros bloc fonctionnel). US : une fonctionnalité qui apporte de la valeur à un utilisateur, compréhensible par le client. Tâche technique : travail nécessaire mais sans plus-value fonctionnelle directe (ex. installer la DB, récupérer la valeur météo), compréhensible par les devs ; soit sous-tâche d\'une US (US-TT), soit TT seule.'],
+['★★','Analyse','Qu\'est-ce qu\'un critère d\'acceptation ? Donne un exemple au format Given/When/Then.','Il définit précisément quand l\'US est complète ; un testeur doit pouvoir valider l\'US avec. Ex. : Étant donné que je suis secrétaire connectée, quand je clique sur un élève de la liste, alors sa fiche détaillée s\'affiche. Et un cas d\'erreur : étant donné que l\'élève a été supprimé, quand j\'ouvre sa fiche, alors un message « élève introuvable » s\'affiche.'],
+['★★★','Analyse','Exercice : « Les secrétaires doivent accéder à une page listant les élèves de l\'école et, pour chacun, à ses informations détaillées. » 1) Écris les US triées. 2) Quelles questions poser au client ?','1) US1 : En tant que secrétaire, je veux voir la liste des élèves afin de retrouver un élève. US2 : En tant que secrétaire, je veux consulter la fiche détaillée d\'un élève afin de connaître ses informations. (Éventuellement US3 : rechercher / filtrer un élève par nom ou classe afin de le trouver rapidement ; US4 : trier la liste.) 2) Questions : quelles colonnes dans la liste et dans quel ordre ? Combien d\'élèves (pagination, scroll) ? Faut-il une recherche, des filtres (classe, année) ? Tri par défaut ? Quelles informations exactes dans la fiche ? Qui d\'autre a accès (rôles, RGPD) ? Lecture seule ou modification ? Sur quel support (PC, mobile) ? Que faire s\'il n\'y a aucun élève ?'],
+['★★','Analyse','Pourquoi ne pas détailler toutes les US dès le début du projet ?','Il est risqué d\'investir du temps sur des US qui seront faites dans longtemps : les besoins peuvent changer, l\'équipe n\'y arrivera peut-être jamais. On détaille d\'abord les plus prioritaires (d\'où l\'importance de trier) ; le backlog évolue.'],
+['★★','Analyse','Quand fait-on les choix techniques ? Cite des contraintes à analyser.','Seulement après l\'analyse, quand on sait ce qu\'on veut faire, en fonction des besoins et contraintes. Contraintes : budget, délai, support visé, maintenance, technologies imposées, performances, volume de données, stabilité.'],
+['★★','Gestionnaire','Décris les colonnes Backlog, To do, Doing, Review, Done et qui déplace la carte.','Backlog : tout ce qui est à faire, trié. To do/Ready : validé pour être fait maintenant, pas commencé. Doing : le dev s\'assigne et déplace (une tâche à la fois). Review : un autre membre vérifie critères/DoD et guidelines. Done : validé et testé, déplacé par le reviewer ; sinon retour en Doing. Chacun déplace ses propres cartes.'],
+['★★','Gestionnaire','Quand remplir Estimate hours, Start date, End date et Real hours ?','Estimate hours : au passage en Ready (voire Doing). Start date : au passage en Doing. End date et Real hours : au passage en Review.'],
+['★★','Gestionnaire','Différence entre un draft et une issue dans GitHub Project.','Draft : tâche sans repo. Issue : liée à un repo, historique des changements d\'état, commentaires, numéro utilisable dans les commits (lien commit ↔ issue dans les deux sens). On convertit dès que le repo existe (issues activées dans le repo).'],
+['★★★','Planning Poker','Décris le déroulement du Planning Poker et que faire en cas de désaccord.','SM anime ; PO présente l\'US prioritaire ; questions et discussion ; chacun choisit une carte face cachée ; on retourne en même temps ; si pas d\'unanimité on discute et on recommence. Désaccord persistant : on prend l\'estimation la plus pessimiste (haute). Intérêt : chacun donne son avis sans être influencé.'],
+['★★','Planning Poker','Comment fixer la vélocité au premier sprint ? Et si la dernière US fait dépasser ?','Premier sprint : vélocité inconnue, on s\'arrête quand la quantité de travail semble cohérente ; ça devient la première vélocité, affinée ensuite. US qui fait dépasser : on la garde pour le sprint suivant et on prend une US plus petite, avec l\'accord du PO.'],
+['★★★','Pull request','Qu\'est-ce qu\'une Pull Request et pourquoi l\'utiliser plutôt qu\'un merge local ?','Fonctionnalité GitHub (pas une commande git) : demande officielle d\'intégrer une branche dans main. GitHub simule le merge, montre les changements et les conflits, permet la discussion et la review, et ne merge sur le serveur qu\'au clic. Merge local : immédiat et solitaire, risque de casser le main pour tous, historique sale, écrasement silencieux. Avec PR : tout le monde voit, on peut annuler, GitHub vérifie.'],
+['★★★','Pull request','Comment résoudre un conflit sur une PR ? Explique les marqueurs.','Depuis sa branche : git pull origin main ; dans l\'IDE, supprimer <<<<<<< HEAD (début, ma version), ======= (frontière), >>>>>>> branche (fin, version de l\'autre) et garder le bon code ou un mélange ; git add . ; git commit -m "…" ; git push. La PR devient verte. Ne pas le faire dans l\'éditeur GitHub pour du code : impossible de tester.'],
+['★★★','CI/CD','Différence entre intégration continue, livraison continue et déploiement continu.','CI : à chaque modification, on vérifie automatiquement (build + tests) qu\'il n\'y a pas de régression. Livraison continue : le logiciel est déployable en production à tout moment ; le déploiement reste un choix (du client). Déploiement continu : chaque changement validé est déployé automatiquement en production.'],
+['★★★','CI/CD','Différence entre canary release et A/B testing. Comment les réaliser ?','Canary : donner la nouvelle version à quelques utilisateurs (employés, région…) pour se rassurer avant de généraliser. A/B testing : servir deux versions à deux groupes pour comparer leurs résultats (ex. taux de conversion). Les deux se font via feature toggle ou blue/green deployment.'],
+['★★','CI/CD','Blue/green deployment : principe, avantages, inconvénients.','Deux environnements de production ; on déploie la nouvelle version sur celui qui ne sert pas, on la teste, puis on bascule. + pas de coupure, tests en conditions réelles, rollback instantané. − compliqué en cas de changement de base de données, double infrastructure, capacité réduite pendant le déploiement.'],
+['★★','CI/CD','Feature toggle : principe, avantages, inconvénients.','Le code d\'une fonctionnalité est déployé mais désactivé par un interrupteur, activé plus tard. + permet l\'intégration continue de fonctionnalités non finies, activation ciblée (canary, A/B, promo). − coût de dev, tests multipliés (on/off), maintenance lourde, il faut nettoyer les toggles.'],
+['★★★','DevOps','Qu\'est-ce que le DevOps ?','Culture + outils qui unifient le développement (dev) et l\'exploitation des infrastructures (ops) : responsabilité partagée, collaboration dès le début, automatisation et monitoring de toutes les étapes (dev, intégration, tests, livraison, déploiement, exploitation). Résultat : cycles plus courts, déploiements plus fréquents. Né avec Patrick Debois (Gand, 2009). Pratiques : dev, test, intégration, déploiement et surveillance continus ; IaC, PaaS.'],
+['★★','DevOps','Infrastructure as Code, Phoenix servers et Chaos engineering.','IaC : gérer l\'infra via des fichiers/scripts versionnés → historique, retour arrière, serveurs identiques, automatisation. Phoenix server : on recrée le serveur à neuf régulièrement, pas de vieille config cachée. Chaos engineering : provoquer volontairement des pannes en production pour vérifier la capacité de récupération (« crevez vos pneus chaque semaine »).'],
+['★★','DevOps','Quels sont les environnements classiques et leur rôle ?','Local (expérimentations), Développement (intégration, tests), Acceptance (démo client, tests utilisateurs, identique à la prod), Production. Attention au RGPD et au coût de maintenance.'],
+['★★★','Lean','Cite les 7 principes du Lean Software Development.','Éliminer le gaspillage ; amplifier l\'apprentissage ; décider le plus tard possible ; livrer le plus vite possible ; responsabiliser l\'équipe ; intégrer la qualité ; optimiser l\'ensemble. (Mary et Tom Poppendieck, 2003.)'],
+['★★★','Lean','Qu\'est-ce que le gaspillage en Lean ? Donne des exemples en informatique.','Tout ce qui n\'apporte pas de valeur au client. Exemples : travail en cours (code pas testé / pas déployé), fonctionnalités inutiles, procédures inutiles, task switching, attente, mouvements (passages de relais), défauts (bugs), management inutile. Outil : value stream mapping.'],
+['★★','Lean','Explique « décider le plus tard possible ». Limite ?','Prendre une décision basée sur la connaissance plutôt que la spéculation, en gardant des options ouvertes (ex. ORM pour ne pas figer la base de données). Meilleure décision car plus d\'expérience, design plus flexible. Mais une option a un coût, il faut accepter l\'incertitude, et ne pas décider trop tard (dernier moment responsable).'],
+['★★','Lean','Qu\'est-ce que le cycle PDCA ?','Plan (écrire la recette), Do (faire le repas), Check (goûter), Act (adapter). Boucle d\'amélioration continue qui illustre « amplifier l\'apprentissage » ; le waterfall manque de cette boucle de feedback.'],
+['★★★','Lean Startup','Explique la boucle Build-Measure-Learn, le MVP et le pivot.','Build : construire vite un MVP (juste assez de fonctionnalités pour satisfaire les premiers utilisateurs et apprendre un max avec un min d\'effort). Measure : collecter des données d\'usage réel. Learn : apprentissage validé, puis décider de pivoter (changer une chose en gardant le reste) ou persévérer. Il faut accélérer la boucle pour tester plus d\'hypothèses avant de manquer d\'argent.'],
+['★★','Lean Startup','Qu\'est-ce que l\'apprentissage validé ? Pourquoi est-ce central ?','Une compréhension basée sur des mesures et retours d\'utilisateurs réels, pas sur des hypothèses. Une startup n\'a pas de clients au départ et ses hypothèses sont souvent fausses : réaliser parfaitement un produit dont personne ne veut est le pire gaspillage. Le but est un business durable.'],
+['★★','Lean Startup','Lean Canvas vs Business Model Canvas.','Lean Canvas : une page centrée sur l\'idée à tester (problème, solution, risques, avantage compétitif), utilisé au début pour valider l\'idée et prioriser les tests. BMC : centré sur une entreprise existante (partenaires, activités clés, ressources).'],
+['★★★','Kanban','Différences entre Scrum et Kanban.','Scrum : sprints, Scrum board réinitialisé à chaque sprint, rôles et événements, basé sur le Manifeste Agile, focus valeur livrée par sprint. Kanban : flux continu, limites de WIP par colonne, système pull, basé sur le Lean, focus élimination du gaspillage ; souvent utilisé en maintenance.'],
+['★★★','Outils DevOps','Pour chaque outil vu au cours, dis à quoi il sert : SonarQube, Prometheus, Loki, K6, Uptime Kuma, Jenkins, Ansible, Nuclei, Jaeger.','SonarQube : analyse statique de la qualité et de la sécurité du code (Quality Gate). Prometheus : collecte de métriques en mode pull, alertes. Loki : agrégation de logs (indexe les labels). K6 : tests de charge (VUs, thresholds). Uptime Kuma : surveillance de disponibilité et page de statut. Jenkins : serveur CI/CD, pipeline as code. Ansible : gestion de configuration / IaC, agentless, idempotent. Nuclei : scan de vulnérabilités par templates (DevSecOps). Jaeger : traçage distribué (traces et spans).'],
+['★★','Outils DevOps','Quels sont les 3 piliers de l\'observabilité et quel outil du cours couvre chacun ?','Métriques : Prometheus. Logs : Loki. Traces : Jaeger. (Uptime Kuma complète avec une surveillance de disponibilité vue de l\'extérieur.)'],
+['★★','Outils DevOps','Décris un pipeline qui utilise plusieurs outils du cours.','Push → Jenkins build + tests unitaires → SonarQube et sa Quality Gate → Ansible déploie l\'environnement de test → K6 (charge) et Nuclei (vulnérabilités) → déploiement en production → surveillance avec Prometheus, Loki, Jaeger et Uptime Kuma.'],
+['★★★','Sécurité','Différence entre NIS2, ISO 27001 et CyFun.','NIS2 : directive européenne obligatoire pour les entités essentielles et importantes (gestion des risques, notification d\'incidents 24 h / 72 h / 1 mois, responsabilité de la direction, amendes). ISO 27001 : norme internationale volontaire et certifiable définissant un SMSI basé sur les risques. CyFun : cadre belge du CCB par niveaux (Small, Basic, Important, Essential), utilisable avec ISO 27001 pour prouver la conformité NIS2 en Belgique.'],
+['★★','Sécurité','Quelles sont les obligations principales de NIS2 ?','Mesures de gestion des risques de cybersécurité, notification des incidents significatifs (alerte 24 h, notification 72 h, rapport final 1 mois), responsabilité et formation de la direction, sécurité de la chaîne d\'approvisionnement, supervision par l\'autorité (CCB en Belgique) et amendes (jusqu\'à 10 M€ ou 2 % du CA pour les entités essentielles).'],
+['★★','Odoo','Qu\'as-tu retenu des tests chez Odoo (Runbot, Mergebot) ?','Odoo a ses propres outils de test. Le jeu complet prend ~9 h mais tourne en parallèle (~8 × 1 h) dans des containers Docker sur 125 machines à eux (moins cher que le cloud). Tests navigateur intégrés avec un browser simulé. Dépendances entre tests retirées. En local, on lance seulement quelques tests ciblés avant d\'envoyer au Runbot. Le Mergebot vérifie que les changements et tests qui passent fonctionnent ensemble.']
+];
+const qo=document.getElementById('qouvertes');let lastCh='';
+OUV.forEach(([st,ch,q,r])=>{if(ch!==lastCh){const h=document.createElement('h2');h.textContent=ch;qo.appendChild(h);lastCh=ch}
+const d=document.createElement('details');const s=document.createElement('summary');s.textContent=q+' ';const t=document.createElement('span');t.className='tag';t.textContent=st;s.appendChild(t);const p=document.createElement('p');p.textContent=r;d.append(s,p);qo.appendChild(d)});
+
+// ---------- QCM ----------
+// [chapitre, question, [options], index bonne réponse, explication]
+const QCM=[
+['Agile','Combien de valeurs et de principes contient le Manifeste Agile ?',['4 valeurs, 12 principes','12 valeurs, 4 principes','5 valeurs, 10 principes','3 valeurs, 12 principes'],0,'4 valeurs et 12 principes, 2001.'],
+['Agile','Le Manifeste Agile a été rédigé…',['en 2001 à Snowbird (Utah) par 17 experts','en 1995 par Ken Schwaber seul','en 2009 à Gand','en 2003 par les Poppendieck'],0,'Gand 2009 = DevOps ; 2003 Poppendieck = Lean Software Development.'],
+['Agile','Laquelle n\'est PAS une valeur du Manifeste Agile ?',['Le respect du plan plutôt que l\'adaptation','Les individus et interactions plutôt que les processus et outils','La collaboration avec le client plutôt que la négociation contractuelle','Un logiciel opérationnel plutôt qu\'une documentation exhaustive'],0,'C\'est l\'inverse : l\'adaptation au changement plus que le suivi d\'un plan.'],
+['Agile','Selon le manifeste, la principale mesure d\'avancement est…',['un logiciel opérationnel','le burn down chart','le nombre de story points','le respect du planning'],0,'Principe 7.'],
+['Agile','« Si ça fait mal, faites-le plus souvent » signifie…',['répéter les opérations pénibles pour qu\'elles deviennent petites et faciles','faire des heures supplémentaires','multiplier les réunions','tester uniquement à la fin'],0,'Ex. intégrer son code souvent → base de la CI.'],
+['Agile','Les méthodes Scrum, XP, Crystal, DSDM…',['existaient avant le Manifeste Agile','sont nées après 2010','sont des méthodes en cascade','sont des outils DevOps'],0,'On les appelait « lightweight » avant 2001.'],
+['Story points','Un story point mesure…',['l\'effort relatif (travail, complexité, risque, incertitude)','le nombre d\'heures exact','la valeur business','le nombre de lignes de code'],0,'Les 4 composantes de l\'effort.'],
+['Story points','Pourquoi la suite de Fibonacci pour les cartes ?',['les grosses tâches sont plus imprécises et cela favorise le consensus','c\'est plus joli','pour convertir en heures','parce que Scrum l\'impose'],0,'Les écarts grandissent avec la taille.'],
+['Story points','Équipe A : 78 points, équipe B : 60 points par sprint. Conclusion ?',['On ne peut pas comparer','A est plus rapide','B travaille mieux','A doit aider B'],0,'Chaque équipe a sa propre échelle.'],
+['Story points','Pourquoi les story points plutôt que les jours/homme ?',['pour enlever toute notion liée à la personne qui réalise','car c\'est plus précis','pour facturer le client','car Scrum interdit les heures'],0,'Scrum n\'interdit pas les heures ; c\'est déconseillé.'],
+['Scrum','Les 3 piliers de Scrum sont…',['transparence, inspection, adaptation','qualité, coût, délai','planification, exécution, contrôle','rôles, événements, artefacts'],0,'Scrum est empirique.'],
+['Scrum','Lequel n\'est PAS un artefact Scrum ?',['Burn down chart','Product Backlog','Sprint Backlog','Increment'],0,'Les 3 artefacts : Product Backlog, Sprint Backlog, Increment.'],
+['Scrum','Lequel n\'est PAS un événement Scrum ?',['Planning Poker','Daily Scrum','Sprint Review','Sprint Retrospective'],0,'Le Planning Poker est une technique d\'estimation utilisée pendant le Sprint Planning.'],
+['Scrum','Qui gère et priorise le Product Backlog ?',['Le Product Owner','Le Scrum Master','Les développeurs','Les stakeholders'],0,'Uniquement le PO.'],
+['Scrum','Le Scrum Master est décrit comme…',['un servant leader qui lève les impediments','le chef qui assigne les tâches','le représentant du client','le testeur'],0,'Il protège l\'équipe et fait respecter Scrum.'],
+['Scrum','Taille maximale d\'une équipe Scrum selon le cours ?',['10 personnes, PO et SM compris','5 personnes','20 personnes','Pas de limite'],0,'Max 10.'],
+['Scrum','Durée du Daily Scrum ?',['15 minutes','1 heure','5 minutes','30 minutes'],0,'Debout, même heure, même endroit.'],
+['Scrum','Quelle question n\'est PAS posée au Daily Scrum ?',['Combien d\'heures as-tu prestées ?','Qu\'as-tu fait hier ?','Que vas-tu faire aujourd\'hui ?','Qu\'est-ce qui te bloque ?'],0,'Trois questions seulement.'],
+['Scrum','La Sprint Retrospective porte sur…',['le processus et la façon de travailler','la démo du produit au client','l\'estimation des US','le choix des technologies'],0,'La démo, c\'est la Review.'],
+['Scrum','Durées maximales Review / Retro dans le cours ?',['4 h / 3 h','1 h / 1 h','15 min / 1 h','8 h / 8 h'],0,'Review 4 h, Retro 3 h.'],
+['Scrum','Les 3 parties du Sprint Planning sont…',['Why, What, How','Plan, Do, Check','Build, Measure, Learn','To do, Doing, Done'],0,'Sprint Goal, sélection, découpe/estimation/engagement.'],
+['Scrum','Une US non finie à la fin du sprint…',['retourne dans le backlog et sera réestimée','prolonge le sprint','est comptée comme finie à 95 %','est supprimée'],0,'Fini à 95 % = pas fini.'],
+['Scrum','Une limite du Burn Down Chart :',['il ne montre pas quelles tâches sont faites ni le travail commencé non fini','il ne montre pas les jours','il est impossible à automatiser','il ne fonctionne qu\'en Kanban'],0,'C\'est un signal à interpréter.'],
+['Scrum','Sur un Burn Up, l\'équipe est en retard. Option normale ?',['Livrer moins à la date prévue','Prolonger le sprint','Ajouter des US','Arrêter le projet'],0,'On ne prolonge normalement jamais un sprint.'],
+['Scrum','Le Backlog Refinement sert à…',['vérifier que les éléments du backlog sont prêts','faire la démo client','évaluer l\'équipe','déployer en production'],0,'Revoir les futures fonctionnalités, souvent chaque semaine.'],
+['Analyse','Format d\'un titre de US :',['En tant que…, je veux…, afin de…','Étant donné…, quand…, alors…','Installer…, configurer…','Si…, alors…, sinon…'],0,'Given/When/Then = critères d\'acceptation.'],
+['Analyse','Given / When / Then sert à écrire…',['les critères d\'acceptation','le titre de l\'US','les tâches techniques','le Sprint Goal'],0,'Scénarios de test, y compris cas d\'erreur.'],
+['Analyse','Lequel est une tâche technique et pas une US ?',['Installer la base de données','En tant que visiteur, je veux voir la météo afin de m\'habiller','En tant qu\'admin, je veux bannir un membre afin de modérer','En tant que client, je veux payer afin de recevoir ma commande'],0,'Pas de plus-value fonctionnelle directe.'],
+['Analyse','Un EPIC est…',['un regroupement d\'US liées logiquement','une tâche technique','un sprint long','un bug critique'],0,'Projet → EPIC → US → tâches.'],
+['Analyse','Pour qui écrit-on une US ?',['Un utilisateur (visiteur, membre, admin…)','Le développeur','L\'architecte','Le Scrum Master'],0,'Jamais pour un membre de l\'équipe de dev.'],
+['Analyse','Quand faire les choix techniques ?',['Après l\'analyse du besoin et des contraintes','Avant de parler au client','Au hasard','Après le premier déploiement'],0,'D\'abord on analyse.'],
+['Analyse','Quelles US détailler en priorité ?',['Les plus prioritaires','Toutes dès le début','Les plus faciles','Les dernières du backlog'],0,'Détailler loin à l\'avance est risqué.'],
+['Analyse','Taille idéale d\'une US selon le cours ?',['Pas plus d\'une journée, un seul concept','Un sprint entier','Une semaine','Peu importe'],0,'Bien découpée.'],
+['Analyse','« Prendre rendez-vous avec le client » est…',['une tâche non technique','une US','une tâche technique','un EPIC'],0,'Elle reste dans le gestionnaire.'],
+['Gestionnaire','Que contient la colonne To do / Ready ?',['Les tâches validées à faire maintenant, pas encore commencées','Toutes les idées','Les tâches en cours','Les tâches finies'],0,'Équivalent du Sprint Backlog.'],
+['Gestionnaire','Qui déplace une tâche de Review vers Done ?',['La personne qui a fait la review','Le développeur qui l\'a codée','Le Scrum Master uniquement','Le client'],0,'Un autre membre valide.'],
+['Gestionnaire','Quand remplir Start date ?',['Au passage en Doing','Au passage en Backlog','Au passage en Done','Jamais'],0,'Estimate en Ready, Start en Doing, End + Real en Review.'],
+['Gestionnaire','Quand remplir Real hours ?',['Au passage en Review','Au passage en Ready','Au passage en Doing','À la fin du projet'],0,'Avec End date.'],
+['Gestionnaire','Type « US-TT » signifie…',['tâche technique d\'une US, avec le même numéro de priorité','tâche technique seule','US personnelle','US de test'],0,'TT = tâche technique seule.'],
+['Gestionnaire','Pourquoi Priority en nombre plutôt que « grand/moyen/petit » ?',['code unique et tri global précis','plus joli','obligatoire dans GitHub','pour calculer la vélocité'],0,'Référence + tri.'],
+['Gestionnaire','Avantage d\'une issue sur un draft ?',['Numéro utilisable dans les commits et historique','Pas besoin de repo','Invisible pour l\'équipe','Ne peut pas être commentée'],0,'Le draft existe sans repo.'],
+['Gestionnaire','Combien de tâches en cours par personne idéalement ?',['Une (voire deux)','Cinq','Autant que possible','Aucune'],0,'Finir avant de commencer.'],
+['Planning Poker','Qui anime le Planning Poker ?',['Le Scrum Master','Le Product Owner','Le client','Le développeur senior'],0,'Le PO présente les US.'],
+['Planning Poker','Pourquoi retourner les cartes en même temps ?',['Pour ne pas être influencé par les autres','Pour aller plus vite','C\'est une tradition','Pour cacher son vote'],0,'Chacun donne son avis.'],
+['Planning Poker','Désaccord persistant : quelle valeur prendre ?',['La plus pessimiste (la plus haute)','La plus basse','Celle du PO','Tirer au sort'],0,'Ne pas se mettre en difficulté.'],
+['Planning Poker','Vélocité 60, les US prioritaires font 5, 8, 3, 5, 5, 7, 2, 2, 3, 5, 6, 6. On prend…',['jusqu\'à 57 points','les 12 US (60+)','jusqu\'à 40 points','une seule US'],0,'La suivante ferait dépasser 60.'],
+['Planning Poker','Au premier sprint, la vélocité…',['est inconnue : on s\'arrête quand ça semble cohérent','est fixée à 100','vaut la moyenne de l\'école','est donnée par le PO'],0,'Elle s\'affine ensuite.'],
+['Planning Poker','La dernière US fait beaucoup dépasser la vélocité :',['on la garde pour plus tard et on prend une US plus petite avec l\'accord du PO','on l\'ajoute quand même','on prolonge le sprint','on la supprime'],0,'Toujours avec l\'accord du PO.'],
+['Planning Poker','Une tâche standard d\'une journée vaut typiquement…',['3 à 8 points','100 points','0,5 point','40 points'],0,'Sinon ×2 ou ÷2.'],
+['Pull request','Une Pull Request est…',['une fonctionnalité de GitHub','une commande git','un type de branche','un test automatique'],0,'Pas de « git pull-request ».'],
+['Pull request','Pour faire un merge local, on se place sur…',['la branche qui reçoit (main)','la branche de feature','n\'importe quelle branche','origin'],0,'git switch main, git pull, git merge feature, git push.'],
+['Pull request','Avec une PR, quand le merge a-t-il réellement lieu ?',['Au clic sur « Merge », sur le serveur GitHub','À la création de la PR','Au git push','En local, automatiquement'],0,'Avant, GitHub simule.'],
+['Pull request','Dans la création d\'une PR, on met…',['compare (sa branche) dans base (main)','base dans compare','main dans sa branche','origin dans local'],0,''],
+['Pull request','Quel marqueur sépare les deux versions dans un conflit ?',['=======','<<<<<<<','>>>>>>>','#######'],0,'<<<<<<< début (ma version), ======= frontière, >>>>>>> fin.'],
+['Pull request','Pour résoudre un conflit de PR en local depuis sa branche :',['git pull origin main, corriger, add, commit, push','git reset --hard','supprimer la branche','git merge --abort puis fermer la PR'],0,'La PR devient verte.'],
+['Pull request','Pourquoi éviter l\'éditeur GitHub pour résoudre un conflit de code ?',['Erreurs invisibles et impossible de tester','Il est payant','Il supprime la branche','Il ne voit pas les conflits'],0,'Ok pour du texte (README).'],
+['Pull request','Risque principal du merge local sans PR ?',['Casser le main pour tout le monde sans filet','Être trop lent','Besoin d\'internet','Créer trop de branches'],0,'Aussi : historique sale, écrasement silencieux.'],
+['Pull request','Bonne pratique de review ?',['Le code est validé par quelqu\'un qui ne l\'a pas codé','L\'auteur valide sa propre PR','On ne review que le vendredi','Pas de review si les tests passent'],0,''],
+['CI/CD','L\'intégration continue consiste à…',['vérifier à chaque modification qu\'il n\'y a pas de régression','déployer chaque changement en production','livrer une fois par an','intégrer le client dans l\'équipe'],0,'Build + tests automatiques.'],
+['CI/CD','« On peut déployer chaque changement en production quand on veut », c\'est…',['la livraison continue','le déploiement continu','l\'intégration continue','le blue/green'],0,'Le déploiement reste un choix du client.'],
+['CI/CD','« On déploie chaque petit changement en production », c\'est…',['le déploiement continu','la livraison continue','le canary release','le feature toggle'],0,'Automatiquement.'],
+['CI/CD','Tester une nouvelle version sur quelques utilisateurs pour se rassurer :',['Canary release','A/B testing','Chaos engineering','Phoenix server'],0,'A/B compare deux versions.'],
+['CI/CD','Comparer le taux de conversion de deux versions :',['A/B testing','Canary release','Blue/green','IaC'],0,''],
+['CI/CD','Avantage clé du blue/green deployment ?',['Rollback instantané sans coupure','Aucun coût','Simplifie les migrations DB','Supprime les tests'],0,'Compliqué si changements DB.'],
+['CI/CD','Le feature toggle permet surtout…',['l\'intégration continue de fonctionnalités pas finies','d\'éviter les tests','de supprimer le code mort','de remplacer git'],0,'Mais coût, tests multipliés, nettoyage.'],
+['CI/CD','L\'environnement d\'Acceptance doit être…',['égal à la production','identique au poste local','facultatif','sans données'],0,'Démo client, tests utilisateurs.'],
+['CI/CD','La couverture de code indique…',['quelles parties du code sont exécutées par les tests','le nombre de bugs','la vitesse du code','le nombre de commits'],0,'Ex. Multiply non appelé par le test d\'Add.'],
+['DevOps','DevOps est né…',['à Gand en 2009 (Patrick Debois)','à Snowbird en 2001','chez Toyota','en 2008 avec Eric Ries'],0,''],
+['DevOps','DevOps = …',['Culture + Outils','Dev + Tests','Scrum + Kanban','Cloud + IA'],0,'La culture est la partie difficile.'],
+['DevOps','Infrastructure as Code :',['gérer l\'infra par des fichiers/scripts versionnés','écrire le code sur le serveur','un type de PaaS','une base de données'],0,'Serveurs identiques, retour arrière.'],
+['DevOps','Un Phoenix server est…',['un serveur recréé à neuf régulièrement','un serveur de secours éteint','un serveur de test','un serveur jamais mis à jour'],0,'Pas de vieille config qui traîne.'],
+['DevOps','Le Chaos Engineering consiste à…',['provoquer des pannes volontaires pour tester la résilience','coder sans plan','supprimer les tests','déployer sans contrôle'],0,'« Crevez vos pneus chaque semaine. »'],
+['DevOps','En PaaS, qui maintient la plateforme (serveurs, logiciels de base) ?',['Le fournisseur cloud','Le client','Les développeurs','Le Scrum Master'],0,'Le client maintient ses applications.'],
+['Lean','Le Lean Software Development est dû à…',['Mary et Tom Poppendieck (2003)','Eric Ries (2008)','Taiichi Ohno (1950)','Patrick Debois (2009)'],0,''],
+['Lean','Lequel n\'est PAS un des 7 principes Lean ?',['Suivre le plan','Éliminer le gaspillage','Décider le plus tard possible','Optimiser l\'ensemble'],0,''],
+['Lean','Lequel n\'est PAS un gaspillage Lean ?',['Les tests automatisés','Le task switching','Les fonctionnalités inutiles','L\'attente'],0,'Les tests intègrent la qualité.'],
+['Lean','PDCA signifie…',['Plan, Do, Check, Act','Prepare, Deploy, Code, Analyse','Product, Developer, Client, Agile','Plan, Design, Code, Approve'],0,'Recette, repas, goûter, adapter.'],
+['Lean','« Décider le plus tard possible » implique…',['garder des options ouvertes, sans décider trop tard','ne jamais décider','tout décider au début','laisser le client décider'],0,'Dernier moment responsable.'],
+['Lean','Leçon de GM copiant Toyota (1982) ?',['Copier les pratiques sans les principes humains ne marche pas','Il faut tout automatiser','Le Lean ne marche qu\'au Japon','Il faut plus de managers'],0,'Principe : responsabiliser l\'équipe.'],
+['Lean','Le Just-in-Time de Toyota est un système…',['pull (tiré par la demande)','push (poussé par le stock)','en cascade','aléatoire'],0,'Base de Kanban.'],
+['Lean','Outil pour visualiser le gaspillage dans un processus :',['Value Stream Mapping','Burn Down Chart','Lean Canvas','Planning Poker'],0,''],
+['Lean Startup','Le Lean Startup est dû à…',['Eric Ries (2008)','Mary Poppendieck','Ken Schwaber','Henrik Kniberg'],0,''],
+['Lean Startup','Le MVP est…',['la version avec juste assez de fonctionnalités pour apprendre un max avec un min d\'effort','la version finale du produit','le meilleur développeur','le produit le plus vendu'],0,''],
+['Lean Startup','Pivoter signifie…',['changer une chose en gardant le reste','tout recommencer','abandonner le projet','changer d\'équipe'],0,''],
+['Lean Startup','La boucle fondamentale du Lean Startup est…',['Build – Measure – Learn','Plan – Do – Check – Act','To do – Doing – Done','Why – What – How'],0,'Il faut l\'accélérer.'],
+['Lean Startup','L\'apprentissage validé repose sur…',['des mesures et retours d\'utilisateurs réels','l\'intuition du fondateur','des études de marché théoriques','le business plan'],0,''],
+['Lean Startup','Innovation accounting : quelle étape ?',['Définir à l\'avance une date pour décider de pivoter ou persévérer','Calculer la TVA','Mesurer les story points','Compter les lignes de code'],0,'Où on est, voir le progrès, date de décision.'],
+['Lean Startup','Le Lean Canvas est centré sur…',['l\'idée à tester (problème, solution, risques)','l\'entreprise existante (partenaires, ressources)','le planning du sprint','l\'architecture technique'],0,'Le BMC est centré sur l\'entreprise existante.'],
+['Kanban','Kanban est basé sur…',['les principes Lean','le Manifeste Agile','le Scrum Guide','le waterfall'],0,'Scrum est basé sur le Manifeste.'],
+['Kanban','Le Kanban board se distingue par…',['un flux continu avec des limites de WIP','sa remise à zéro à chaque sprint','l\'absence de colonnes','un Sprint Goal'],0,'Le Scrum board est réinitialisé à chaque sprint.'],
+['Kanban','WIP signifie…',['Work In Progress','Weekly Iteration Plan','Web Interface Prototype','Wait In Pipeline'],0,'Limiter le travail en cours.']
+];
+// ---------- questions Wooflash (vraies questions du cours), outils, sécurité ----------
+// type m = plusieurs réponses, a = association (items -> choix)
+const WOO=[
+{ch:'Wooflash',t:'m',q:'Quels sont les rôles définis par Scrum ?',o:['Product Owner','Scrum Master','Team Member','Scribe','User Story Leader','Manager','Architect','Tester','Database Administrator','API Writer','Rules Expert'],ok:[0,1,2],ex:'3 rôles : PO, SM et les membres de l\'équipe (développeurs). Pièges fréquents : Scribe, User Story Leader.'},
+{ch:'Wooflash',q:'En Scrum, quelle réunion met en avant les forces et les faiblesses du sprint ?',o:['Sprint Retrospective','Sprint Review','Sprint planning meeting','Daily scrum','Peer Review','Kick off Meeting','Pull Request','Sprint feed Backlog','User Story Poker'],ok:[0],ex:'La rétro : ce qui a bien été, ce qui peut être amélioré.'},
+{ch:'Wooflash',q:'En Scrum, quelle réunion permet particulièrement d\'informer les autres que l\'on rencontre un problème technique ?',o:['Daily Scrum','Peer Review','Sprint Retrospective','Sprint Review','Sprint planning meeting','User Story poker','Pull Request','Kick off Meeting','Sprint Feed Backlog'],ok:[0],ex:'3e question du daily : ce qui me bloque (impediments).'},
+{ch:'Wooflash',t:'m',q:'Cocher ce qui correspond au DevOps :',o:['Les développeurs prennent à présent part à la résolution des dysfonctionnements opérationnels','Les admins doivent être capables de développer, gérer et tester le code de l\'infrastructure','De nombreux outils de logs, d\'instrumentation et de monitoring s\'avèrent utiles (ex. Prometheus, Loki, Jaeger, Uptime Kuma)','Il pourra même être envisagé d\'automatiser dans le workflow des tâches de sécurité (DevSecOps, ex. Nuclei, SonarQube)','Agile ne peut alors plus être totalement appliqué une fois qu\'on choisit plutôt d\'appliquer le DevOps'],ok:[0,1,2,3],ex:'Responsabilité partagée, Infrastructure as Code, observabilité, DevSecOps. DevOps prolonge l\'Agile, il ne le remplace pas.'},
+{ch:'Wooflash',q:'Qui s\'assure du respect des règles de Scrum, protège l\'équipe des problèmes extérieurs et résout les « impediments » ?',o:['Scrum Master','Product Owner','Team Member','Manager','Rules Expert','Analyst','Aucune réponse ne convient'],ok:[0],ex:'Le servant leader.'},
+{ch:'Wooflash',q:'Qui décide quelles fonctionnalités exactement seront implémentées dans un sprint ?',o:['Aucune réponse ne convient','Team Member','Product Owner','Scrum Master','Manager','Architect','User Story Leader'],ok:[0],ex:'Piège : c\'est TOUTE l\'équipe ensemble au Sprint Planning (PO + devs, avec la vélocité). Ni un membre seul, ni le PO seul.'},
+{ch:'Wooflash',q:'En Scrum, avant quelle étape le Backlog doit-il être bien prêt et à jour ?',o:['Sprint planning meeting','Sprint Review','Sprint Retrospective','Daily scrum','Kick off meeting','Peer review','User story poker'],ok:[0],ex:'On sélectionne et estime les US au Sprint Planning : le backlog doit être ordonné et les US prioritaires décrites.'},
+{ch:'Wooflash',t:'m',q:'Cocher ce qui correspond aux tests chez Odoo (conférence) :',o:['Ils ont des tests de navigateur, intégrés dans leurs tests classiques avec un browser simulé','Les tests tournent dans des containers Docker sur 125 de leurs machines car c\'est moins cher que le cloud','Les tests prennent environ 9 h, mais ils peuvent les lancer en parallèle, par exemple environ 8 × 1 h','Comme les modules sont interconnectés, il faut à un moment obligatoirement lancer tous les tests ensemble','Ils ont décidé de retirer les dépendances entre les tests car cela rendait les choses plus compliquées','Il faut être très prudent avec ce qu\'on envoie au Runbot pour ne pas bloquer les autres','Ils utilisent l\'équivalent de 125 machines dans le cloud car ils n\'en ont pas toujours besoin'],ok:[0,1,2,3,4],ex:'125 machines à eux (pas le cloud). Le Runbot ne bloque pas les autres.'},
+{ch:'Wooflash',q:'Comment estime-t-on une première US d\'un projet ?',o:['On désigne une story de référence que toute l\'équipe connaît, qui permettra d\'estimer par comparaison','On commence à 5 points pour la première User Story rencontrée, qui est un standard','On estime d\'abord en heures étant donné que le projet n\'a pas encore de vélocité','On regarde la moyenne des points d\'un autre projet'],ok:[0],ex:'Estimation relative par rapport à la story de référence.'},
+{ch:'Wooflash',q:'La valeur représentant la complexité d\'une User Story…',o:['est définie par l\'équipe de développement lorsque la fonctionnalité est ajoutée à un sprint','est définie à la fin du sprint avec le client et l\'équipe','est définie par le ou les développeurs qui choisissent d\'implémenter la fonctionnalité','est définie par le Scrum Master sur base du gestionnaire de tâches','est définie par le responsable client lorsqu\'il rédige le Backlog'],ok:[0],ex:'Planning Poker au Sprint Planning, par toute l\'équipe.'},
+{ch:'Wooflash',q:'En Scrum, quelle réunion permet de s\'assurer que le client est en phase avec le résultat obtenu ?',o:['Sprint Review','Sprint planning meeting','Sprint Retrospective','Daily Scrum','Peer Review','Pull request'],ok:[0],ex:'Démo au client en fin de sprint.'},
+{ch:'Wooflash',t:'m',q:'Qu\'est-ce qui vous semble correct concernant les Story Points ?',o:['Ils sont moins rigides qu\'une estimation en heures, pour amener à une vision plus globale','Ils fonctionnent bien lorsque l\'équipe s\'améliore et augmente sa vélocité, avec des sprints de même durée','Ils sont plus appropriés que les heures pour des tâches dont on ne sait pas combien de temps elles prendront','Ils permettent d\'englober les risques et les imprévus','Ils sont l\'unité standard : 8 story points équivalent à 8 h'],ok:[0,1,2,3],ex:'Aucune équivalence standard points/heures.'},
+{ch:'Wooflash',t:'a',q:'Scrum ou Kanban ?',items:['Le changement peut arriver à n\'importe quel moment','Évite les changements durant une itération','Fonctionne par itération','Se concentre sur éliminer le gaspillage','Basé sur les principes Lean','Fonctionne en flux continu','A des rôles définis','Se concentre sur fournir le maximum de valeur au client','Basé sur le Manifeste Agile'],choix:['Scrum','Kanban'],rep:['Kanban','Scrum','Scrum','Kanban','Kanban','Kanban','Scrum','Scrum','Scrum'],ex:'Kanban = Lean, flux continu, changement à tout moment. Scrum = Manifeste, itérations, rôles, valeur.'},
+{ch:'Wooflash',t:'m',q:'Cocher ce qui est adéquat concernant les pipelines (conférence Worldline) :',o:['Un pipeline peut gérer le code applicatif','Un pipeline peut gérer les bases de données','Un pipeline est répétable','On a envie de déployer constamment, pour que ce soit frais en cas d\'erreur et qu\'on puisse plus facilement corriger','Un pipeline sert à réduire le risque : avant, il y avait trop souvent des erreurs','Un pipeline, c\'est du code','Un pipeline peut gérer les infrastructures','Un pipeline consiste en des traitements et outils automatiques qui permettront de « builder » et déployer','On garde une modification manuelle pour les fichiers les plus critiques','Tout doit passer par le pipeline, sauf les modifications vraiment mineures','Un pipeline permet de faire tous les traitements sauf les tests'],ok:[0,1,2,3,4,5,6,7],ex:'Pas de conférence Worldline cette année, mais la question reste valable pour le CI/CD : TOUT passe par le pipeline, y compris les tests, sans exception manuelle (ex. pipeline Jenkins).'},
+{ch:'Wooflash',t:'m',q:'Coche les affirmations relatives à Scrum qui te semblent exactes :',o:['Scrum est un processus empirique, basé sur l\'expérience','Scrum est un groupe de pratiques répondant pour la plupart aux préconisations du Manifeste Agile','L\'arrivée de Scrum a remplacé Agile','Scrum est par définition plus efficace que le Waterfall'],ok:[0,1],ex:''},
+{ch:'Wooflash',t:'a',q:'Une équipe veut ces colonnes dans son gestionnaire de tâches. Dans quel ordre (1 à 8) ?',items:['Idées','Backlog','Analysé','À faire','En cours','À tester','À vérifier','Terminé'],choix:['1','2','3','4','5','6','7','8'],rep:['1','2','3','4','5','6','7','8'],ex:'Idées → Backlog → Analysé → À faire → En cours → À tester → À vérifier → Terminé. (Dans le vrai quiz, les colonnes sont mélangées.)',melange:true},
+{ch:'Wooflash',q:'En Scrum, après quelle étape peut-on envisager d\'adapter la vélocité du prochain sprint ?',o:['Sprint Retrospective','Sprint planning meeting','Sprint Review','Daily scrum','User Story Poker'],ok:[0],ex:'On analyse le sprint et la vélocité obtenue en rétro.'},
+{ch:'Wooflash',t:'m',q:'Les objectifs et principes fondamentaux de la démarche DevOps ?',o:['Une culture de collaboration et d\'apprentissage en continu','L\'amélioration de la qualité et de la disponibilité via des mécanismes de feedback','La réduction de la durée des cycles de livraison et l\'optimisation des ressources via l\'automatisation','Diminuer le nombre de personnes nécessaires pour un développement','Gagner du temps en diminuant les échanges avec le client'],ok:[0,1,2],ex:''},
+{ch:'Wooflash',q:'Être agile ?',o:['C\'est avoir une manière de fonctionner qui permet de s\'adapter rapidement et correctement','C\'est accepter toutes les demandes du client car c\'est lui qui connaît le mieux le projet','C\'est se débrouiller pour remettre le projet à la date convenue','C\'est respecter les concepts de Scrum pour gérer un projet'],ok:[0],ex:'Définition du cours (Kniberg).'},
+{ch:'Wooflash',t:'m',q:'Lesquels font partie des 12 principes agiles ?',o:['Un logiciel opérationnel est la principale mesure d\'avancement','Notre plus haute priorité est de satisfaire le client en livrant rapidement et régulièrement des fonctionnalités à grande valeur ajoutée','À intervalles réguliers, l\'équipe réfléchit aux moyens de devenir plus efficace et ajuste son comportement','Accueillez positivement les changements de besoins, même tard dans le projet','Livrez fréquemment un logiciel opérationnel, de quelques semaines à quelques mois, avec une préférence pour les plus courts','Le client et l\'équipe doivent participer aux réunions de début de sprint','Une bonne documentation est un point clé pour garder une bonne compréhension du projet','Les tests unitaires sont indispensables pour valider le travail accompli'],ok:[0,1,2,3,4],ex:'Les 3 derniers sonnent bien mais ne sont pas dans le manifeste.'},
+{ch:'Wooflash',t:'m',q:'Qu\'est-ce qui semble cohérent lors d\'un Planning Poker ?',o:['On s\'arrête lorsque la vélocité du sprint planifié correspond à la vélocité de l\'équipe','Si la prochaine US prioritaire fait trop dépasser la vélocité, on peut en prendre une plus petite moins prioritaire à la place','C\'est un bon moment pour que chaque participant pose des questions sur le produit','Toute l\'équipe participe au Planning Poker','Le Product Owner gère la réunion','En cas de désaccord, on fait confiance à l\'évaluation la plus optimiste','L\'équipe choisit la prochaine fonctionnalité dont discuter'],ok:[0,1,2,3],ex:'C\'est le SM qui anime, le PO présente l\'US la plus prioritaire, et on prend l\'estimation la plus pessimiste.'},
+{ch:'Wooflash',q:'Qu\'est-ce que la vélocité ?',o:['La somme des points des User Stories que l\'équipe est capable de réaliser en un sprint','Les points moyens nécessaires pour réaliser une User Story','Le nombre de User Stories terminées et testées en un sprint','Le nombre d\'US terminées par rapport au nombre d\'US du Backlog'],ok:[0],ex:''},
+{ch:'Wooflash',q:'Idéalement, une User Story est estimée…',o:['En Story Points','En heures','En jours/hommes','En poker','En Epic','En tâches et sous-tâches'],ok:[0],ex:'Le poker est la méthode, pas l\'unité.'},
+{ch:'Wooflash',t:'m',q:'Cocher ce qui est correct concernant Runbot, Mergebot et tests chez Odoo :',o:['Odoo a développé ses propres outils de testing car il avait des besoins spécifiques','Localement, on ne lance que quelques tests spécifiques pour avoir un résultat rapide avant d\'envoyer au Runbot','Il est possible de lancer des tests localement si on installe l\'environnement localement','Le Mergebot s\'assure que les différents changements et tests qui passent fonctionnent ensemble','Avant d\'envoyer au Runbot, on lance tout le jeu de tests Odoo en local','Odoo utilise une suite de tests standard open source accessible en ligne','Le Mergebot met ensemble les changements pour afficher les conflits éventuels'],ok:[0,1,2,3],ex:'Tout le jeu de tests prend ~9 h : on ne le lance pas en local.'},
+{ch:'Wooflash',q:'Qui décide dans quel ordre seront implémentées les fonctionnalités du Backlog ?',o:['Product Owner','Scrum Master','Team Member','Manager','Analyst','Aucune réponse ne convient'],ok:[0],ex:'Le PO priorise le backlog. (Ne pas confondre avec « quelles fonctionnalités dans le sprint » = toute l\'équipe.)'},
+{ch:'Wooflash',t:'m',q:'Qu\'est-ce qui est important pour un Backlog ?',o:['Les fonctionnalités entièrement décrites contiennent les critères d\'acceptation','Les fonctionnalités les plus prioritaires sont prêtes et à jour avant la première réunion de sprint','Les fonctionnalités sont triées par ordre de priorité','Toutes les fonctionnalités du Backlog doivent être bien détaillées','Les fonctionnalités entièrement décrites permettent de comprendre les sous-tâches à réaliser','L\'équipe sait comment implémenter toutes les fonctionnalités du Backlog','Toutes les fonctionnalités sont encodées dans un gestionnaire de tâches'],ok:[0,1,2],ex:'On ne détaille que les prioritaires ; les sous-tâches techniques viennent après.'},
+{ch:'Wooflash',t:'m',q:'Cocher les situations ANORMALES dans un gestionnaire de tâches :',o:['Juste avant la réunion pour lancer un nouveau sprint, la colonne BACKLOG ne semble pas ordonnée','En fin de sprint, il n\'y a aucune tâche de ce sprint dans DONE, REVIEW ou DOING','Juste avant la réunion pour lancer un nouveau sprint, il y a des tâches dans DOING','En milieu de sprint 4, des tâches dans DOING sont taguées Sprint 3 et Sprint 4','En fin de sprint, il y a encore des tâches dans DOING','En milieu de sprint, il y a 3 tâches dans REVIEW','En milieu de sprint, Member 1 n\'a qu\'une seule tâche dans DOING','Juste après la réunion pour lancer un nouveau sprint, il y a des tâches dans TODO'],ok:[0,1,2,3],ex:'Avant un sprint, Todo et In progress doivent être vides et le backlog ordonné. Tâches encore en Doing en fin de sprint : ça arrive (pas anormal).'},
+{ch:'Wooflash',t:'m',q:'Cocher ce qui convient au Lean Startup :',o:['Le MVP est important','Choisir de pivoter ou persévérer est un concept crucial','Les mesures sont importantes','Faire – Mesurer – Apprendre','Une mauvaise idée de départ ne permettra pas à l\'entreprise d\'évoluer','La formation de l\'entrepreneur est très importante','Analyser – Valider – Faire – Tester – Déployer','Au départ il faut une petite équipe (max 2 ou 3)'],ok:[0,1,2,3],ex:'Une mauvaise idée peut devenir un succès grâce aux pivots.'},
+{ch:'Wooflash',t:'a',q:'Quelles sont les réunions Scrum et dans quel ordre ont-elles lieu ?',items:['1','2','3','4'],choix:['Sprint planning meeting','Daily scrum','Sprint Review','Sprint Retrospective','Peer Review','Kick off Meeting','Sprint Feed Backlog','User Story Poker','Pull Request'],rep:['Sprint planning meeting','Daily scrum','Sprint Review','Sprint Retrospective'],ex:'Planning au début, Daily chaque jour, puis en fin de sprint la Review (produit, avec le client) AVANT la Retrospective (processus).'},
+{ch:'Wooflash',q:'En Scrum, quelle réunion a lieu le plus souvent lors d\'un sprint ?',o:['Daily scrum','Sprint review','Sprint planning meeting','Sprint retrospective','Peer review'],ok:[0],ex:'Chaque jour.'},
+{ch:'Wooflash',t:'a',q:'Quel concept correspond le mieux ?',items:['On peut déployer chaque petit changement en production quand on veut','Construire et tester plus rapidement','Vérifier à chaque modification que le résultat ne produit pas de régression','Détecter les problèmes au plus tôt lors du développement','Les fonctionnalités sont livrées fréquemment par le biais de déploiements automatisés','Combinaison des pratiques d\'intégration continue et de livraison ou déploiement continu','Comble le fossé entre développement et exploitation','On déploie chaque petit changement en production','Impose l\'automatisation de la création, des tests et du déploiement','Les équipes produisent des logiciels dans des cycles courts'],choix:['Continuous Integration','Continuous Delivery','Continuous Deployment','CI/CD'],rep:['Continuous Delivery','Continuous Integration','Continuous Integration','Continuous Integration','Continuous Delivery','CI/CD','CI/CD','Continuous Deployment','CI/CD','CI/CD'],ex:'Attention, réponses du corrigé Wooflash : « livrées par déploiements automatisés » = Delivery et « cycles courts » = CI/CD.'},
+{ch:'Wooflash',q:'Que devrait faire un manager si la vélocité d\'une équipe est plus basse que celle d\'une autre équipe ?',o:['Aucune de ces actions','Amener les deux équipes à discuter pour améliorer la vélocité de la moins rapide','Demander aux deux équipes d\'utiliser la vélocité la plus basse','Ajouter des renforts à l\'équipe la plus lente','Demander à l\'équipe la plus lente de comprendre ce qui ne va pas'],ok:[0],ex:'Les vélocités de deux équipes ne se comparent pas.'},
+{ch:'Wooflash',t:'m',q:'Quels principes font partie des principes Lean ?',o:['Encourager l\'apprentissage continu','Livrer le plus rapidement possible','Éliminer le gaspillage','Décider le plus tard possible','Responsabiliser chacun à lire le plan fourni','Analyser complètement avant de développer','Travailler pour le meilleur client','Confier les tâches aux plus compétents','Donner de l\'autonomie aux équipes'],ok:[0,1,2,3],ex:'Curieux : le corrigé Wooflash ne coche pas « donner de l\'autonomie aux équipes », alors que le cours cite « responsabiliser l\'équipe ». Si la question tombe, coche-la si la formulation est « responsabiliser / empower the team ».'},
+{ch:'Wooflash',t:'m',q:'Que faire si la vélocité du sprint n\'a pas été atteinte en fin de sprint ?',o:['Éventuellement adapter la vélocité pour le prochain sprint','Remettre les User Stories non terminées en « Todo »','Discuter en équipe pour comprendre pourquoi','Aucune de ces actions','Prolonger un peu le sprint pour terminer ce qui est prévu'],ok:[0,1,2],ex:'On ne prolonge jamais le sprint.'}
+];
+const OUTILS=[
+{ch:'Outils DevOps',t:'a',q:'Associe chaque outil vu au cours à son rôle principal :',items:['SonarQube','Prometheus','Loki','K6','Uptime Kuma','Jenkins','Ansible','Nuclei','Jaeger'],choix:['Analyse statique de la qualité du code','Collecte de métriques (séries temporelles)','Agrégation de logs','Tests de charge / performance','Surveillance de disponibilité (uptime)','Serveur d\'automatisation CI/CD','Gestion de configuration / Infrastructure as Code','Scan de vulnérabilités par templates','Traçage distribué (traces de requêtes)'],rep:['Analyse statique de la qualité du code','Collecte de métriques (séries temporelles)','Agrégation de logs','Tests de charge / performance','Surveillance de disponibilité (uptime)','Serveur d\'automatisation CI/CD','Gestion de configuration / Infrastructure as Code','Scan de vulnérabilités par templates','Traçage distribué (traces de requêtes)'],ex:'C\'est la version adaptée à vos outils de la question « outils DevOps ».'},
+{ch:'Outils DevOps',t:'m',q:'Quels outils de la liste servent à l\'observabilité (métriques, logs, traces) ?',o:['Prometheus','Loki','Jaeger','Jenkins','Ansible','K6'],ok:[0,1,2],ex:'Les 3 piliers : métriques (Prometheus), logs (Loki), traces (Jaeger). Souvent affichés dans Grafana.'},
+{ch:'Outils DevOps',q:'SonarQube : qu\'est-ce qu\'une « Quality Gate » ?',o:['Un ensemble de seuils (bugs, vulnérabilités, couverture, duplications…) que le code doit respecter pour être accepté','Un pare-feu applicatif','Un test de charge','Une branche protégée de Git'],ok:[0],ex:'Si la Quality Gate échoue, le pipeline peut bloquer le merge. SonarQube détecte bugs, code smells, vulnérabilités et mesure la couverture : c\'est de l\'analyse statique (sans exécuter le code).'},
+{ch:'Outils DevOps',q:'Comment Prometheus récupère-t-il les métriques ?',o:['En mode pull : il interroge (scrape) régulièrement les endpoints /metrics des services','En lisant les fichiers de log','Les applications lui envoient un mail','Il exécute les tests unitaires'],ok:[0],ex:'Il stocke des séries temporelles, se requête en PromQL et déclenche des alertes (Alertmanager). Les dashboards se font souvent dans Grafana.'},
+{ch:'Outils DevOps',q:'Particularité de Loki par rapport à d\'autres outils de logs ?',o:['Il n\'indexe que les labels (métadonnées), pas le contenu complet des logs, ce qui le rend léger et peu coûteux','Il indexe chaque mot de chaque log','Il remplace les métriques','Il ne fonctionne qu\'avec Jenkins'],ok:[0],ex:'Conçu par Grafana Labs, « comme Prometheus mais pour les logs ». Requêtes en LogQL, consultation dans Grafana.'},
+{ch:'Outils DevOps',q:'À quoi servent les « thresholds » dans un script K6 ?',o:['À définir des critères de réussite (ex. 95 % des requêtes sous 500 ms) qui font échouer le test s\'ils ne sont pas atteints','À limiter le nombre de développeurs','À fixer le prix du cloud','À définir des quotas de logs'],ok:[0],ex:'K6 simule des utilisateurs virtuels (VUs) pour tester la charge ; avec des thresholds, il peut servir de porte de qualité dans un pipeline CI.'},
+{ch:'Outils DevOps',q:'Uptime Kuma sert surtout à…',o:['Vérifier régulièrement qu\'un service répond (HTTP, ping, TCP…), notifier en cas de panne et afficher une page de statut','Compiler le code','Analyser les failles du code source','Déployer des serveurs'],ok:[0],ex:'Monitoring de disponibilité auto-hébergé, vue « de l\'extérieur » (boîte noire), contrairement à Prometheus qui mesure l\'intérieur.'},
+{ch:'Outils DevOps',q:'Dans Jenkins, qu\'est-ce que le « pipeline as code » (Jenkinsfile) ?',o:['La description du pipeline (stages : build, test, déploiement…) dans un fichier versionné avec le code','Un plugin graphique sans fichier','Un serveur de base de données','Une méthode de tests manuels'],ok:[0],ex:'Le pipeline est versionné, relu en PR et reproductible (rappel Worldline/CI : « un pipeline, c\'est du code »).'},
+{ch:'Outils DevOps',q:'Pourquoi dit-on qu\'Ansible est « agentless » et « idempotent » ?',o:['Il n\'installe pas d\'agent sur les machines (il passe par SSH) et relancer un playbook donne le même état final sans refaire ce qui est déjà fait','Il fonctionne sans réseau et sans fichier','Il n\'a pas besoin de serveur et efface tout à chaque fois','Il ne gère qu\'une seule machine'],ok:[0],ex:'Playbooks YAML décrivant l\'état désiré : c\'est de l\'Infrastructure as Code (serveurs identiques, versionnés).'},
+{ch:'Outils DevOps',q:'Nuclei fonctionne grâce à…',o:['Des templates (YAML) qui décrivent chacun une vulnérabilité ou une mauvaise configuration à tester sur une cible','Une analyse du code source comme SonarQube','Des tests de charge','Des traces distribuées'],ok:[0],ex:'Scanner de vulnérabilités (ProjectDiscovery) qu\'on peut intégrer au pipeline : c\'est du DevSecOps. À n\'utiliser que sur des cibles autorisées.'},
+{ch:'Outils DevOps',q:'Dans Jaeger, qu\'est-ce qu\'un « span » ?',o:['Une opération élémentaire (avec durée) dans une trace ; une trace regroupe tous les spans d\'une requête à travers les microservices','Une ligne de log','Une métrique CPU','Une branche Git'],ok:[0],ex:'Permet de voir où une requête perd du temps entre services. Souvent instrumenté via OpenTelemetry.'},
+{ch:'Outils DevOps',q:'Lequel de ces outils fait de l\'analyse STATIQUE (sans exécuter l\'application) ?',o:['SonarQube','K6','Nuclei','Uptime Kuma'],ok:[0],ex:'K6, Nuclei et Uptime Kuma testent une application qui tourne (analyse dynamique).'}
+];
+const SECU=[
+{ch:'Sécurité (NIS2, ISO, CyFun)',q:'Qu\'est-ce que NIS2 ?',o:['Une directive européenne (2022/2555) qui impose des mesures de cybersécurité et la notification d\'incidents aux entités essentielles et importantes','Une norme ISO certifiable','Un outil de scan de vulnérabilités','Un règlement sur la protection des données personnelles'],ok:[0],ex:'Remplace NIS1. En Belgique : loi du 26 avril 2024, en vigueur depuis le 18 octobre 2024, autorité = CCB (Centre for Cybersecurity Belgium). Les données personnelles, c\'est le RGPD.'},
+{ch:'Sécurité (NIS2, ISO, CyFun)',q:'Délais de notification d\'un incident significatif sous NIS2 ?',o:['Alerte précoce sous 24 h, notification sous 72 h, rapport final sous 1 mois','Sous 7 jours','Uniquement en fin d\'année','Aucune obligation'],ok:[0],ex:'24 h / 72 h / 1 mois.'},
+{ch:'Sécurité (NIS2, ISO, CyFun)',t:'m',q:'Qu\'est-ce qui est vrai pour NIS2 ?',o:['Les entités sont classées « essentielles » ou « importantes »','La direction (management) est responsable et peut être tenue personnellement responsable','Des amendes jusqu\'à 10 M€ ou 2 % du chiffre d\'affaires mondial pour les entités essentielles','Elle ne concerne que les banques','Elle remplace le RGPD'],ok:[0,1,2],ex:'Entités importantes : jusqu\'à 7 M€ ou 1,4 %. Nombreux secteurs (énergie, transport, santé, numérique, eau, administration…).'},
+{ch:'Sécurité (NIS2, ISO, CyFun)',q:'ISO/IEC 27001 est…',o:['Une norme internationale certifiable qui définit les exigences d\'un système de management de la sécurité de l\'information (SMSI / ISMS)','Une loi européenne obligatoire pour tous','Un outil de monitoring','Un framework de développement agile'],ok:[0],ex:'Basée sur l\'analyse de risques et l\'amélioration continue (PDCA). Version 2022 : annexe A de 93 mesures en 4 thèmes (organisationnelles, humaines, physiques, technologiques). Certificat valable 3 ans avec audits de surveillance annuels.'},
+{ch:'Sécurité (NIS2, ISO, CyFun)',q:'Qu\'est-ce que CyFun (CyberFundamentals) ?',o:['Le cadre belge du CCB, avec des niveaux de maturité (Small, Basic, Important, Essential), utilisable pour démontrer la conformité NIS2','Une norme américaine du NIST','Un outil de test de charge','Une certification de développeur'],ok:[0],ex:'Basé sur le NIST CSF, ISO 27001, CIS Controls et IEC 62443. En Belgique, une entité NIS2 peut prouver sa conformité via CyFun (Important/Essential) ou une certification ISO 27001.'},
+{ch:'Sécurité (NIS2, ISO, CyFun)',t:'a',q:'Associe :',items:['NIS2','ISO 27001','CyFun'],choix:['Directive européenne (obligation légale)','Norme internationale certifiable (SMSI)','Cadre belge du CCB par niveaux'],rep:['Directive européenne (obligation légale)','Norme internationale certifiable (SMSI)','Cadre belge du CCB par niveaux'],ex:'NIS2 dit QUOI (obligation), ISO 27001 et CyFun sont des moyens de montrer COMMENT on s\'y conforme.'}
+];
+// ---------- moteur ----------
+const ALL=[...WOO.map(x=>({...x,src:'woo'})),...QCM.map(([ch,q,o,ok,ex])=>({ch,q,o,ok:[ok],ex})),...OUTILS.map(x=>({...x,src:'outil'})),...SECU.map(x=>({...x,src:'secu'}))];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+const fmt=n=>n.toFixed(2).replace('.',',');
+// état d'une réponse : {sel:[indices]} ou {map:{k:valeur}}
+function answered(Q,st){if(!st)return false;if(Q.t==='a')return Object.values(st.map||{}).some(v=>v);return (st.sel||[]).length>0}
+// note sur 1, façon Moodle : association = part juste ; plusieurs réponses = +1/n par bonne, -1/n par mauvaise, minimum 0
+function note(Q,st){if(!answered(Q,st))return 0;
+ if(Q.t==='a'){let b=0;Q.items.forEach((x,k)=>{if((st.map||{})[k]===Q.rep[k])b++});return b/Q.items.length}
+ if(Q.t==='m'){const n=Q.ok.length;let s=0;st.sel.forEach(k=>{s+=Q.ok.includes(k)?1/n:-1/n});return Math.max(0,Math.min(1,s))}
+ return Q.ok.includes(st.sel[0])?1:0}
+// rendu d'une question. ordre = ordre mélangé des options ; review = afficher la correction
+function renderQ(Q,st,ordre,review,onChange){const box=el('div','qbody');
+ const p=el('p');p.appendChild(el('b',null,Q.q));const tg=el('span','tag',Q.ch);p.appendChild(tg);
+ if(Q.t==='m')p.appendChild(el('span','tag','plusieurs réponses'));
+ box.appendChild(p);
+ if(Q.t==='a'){const o=el('div','opts');ordre.forEach(k=>{const row=el('label','arow');row.appendChild(el('span',null,Q.items[k]));
+   const s=el('select');s.appendChild(new Option('Choisir…',''));Q.choix.forEach(c=>s.appendChild(new Option(c,c)));
+   s.value=(st.map||{})[k]||'';s.disabled=review;s.addEventListener('change',()=>{st.map=st.map||{};st.map[k]=s.value;onChange&&onChange()});
+   row.appendChild(s);if(review){const ok=s.value===Q.rep[k];row.classList.add(ok?'ok':'ko');if(!ok)row.appendChild(el('span','corr','→ '+Q.rep[k]))}
+   o.appendChild(row)});box.appendChild(o)}
+ else{const o=el('div','opts');ordre.forEach(k=>{const b=el('button','opt');const chk=el('span','box');b.append(chk,el('span',null,Q.o[k]));
+   const on=()=> (st.sel||[]).includes(k);
+   const paint=()=>{b.classList.toggle('sel',on());chk.textContent=Q.t==='m'?(on()?'☑':'☐'):(on()?'◉':'○')};paint();
+   if(review){if(Q.ok.includes(k))b.classList.add('ok');else if(on())b.classList.add('ko');b.disabled=true}
+   else b.addEventListener('click',()=>{st.sel=st.sel||[];if(Q.t==='m'){st.sel=on()?st.sel.filter(x=>x!==k):[...st.sel,k]}else st.sel=[k];
+     o.querySelectorAll('button').forEach(x=>x._paint&&x._paint());onChange&&onChange()});
+   b._paint=paint;o.appendChild(b)});box.appendChild(o)}
+ if(review){const e=el('div','expl');const r=Q.t==='a'?'':'Réponse : '+Q.ok.map(k=>Q.o[k]).join(' + ')+'. ';e.textContent=r+(Q.ex||'');if(e.textContent)box.appendChild(e)}
+ return box}
+function ordreDe(Q){return Q.t==='a'?(Q.melange?shuffle(Q.items.map((x,k)=>k)):Q.items.map((x,k)=>k)):shuffle(Q.o.map((x,k)=>k))}
+
+// ---------- thème clair / sombre ----------
+const th=document.getElementById('theme');
+function setTheme(t){if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
+ const dark=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;th.textContent=dark?'☀ Clair':'☾ Sombre';try{localStorage.setItem('gpa_theme',t||'')}catch(e){}}
+let t0='';try{t0=localStorage.getItem('gpa_theme')||''}catch(e){}setTheme(t0);
+th.addEventListener('click',()=>{const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;setTheme(dark?'light':'dark')});
+
+// ---------- quiz : une question à la fois ----------
+const LS='gpa_quiz_v3';let etat={};try{etat=JSON.parse(localStorage.getItem(LS))||{}}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify(etat))}catch(e){}}
+const sel=document.getElementById('qzchap');
+[['Wooflash + outils + sécurité',i=>['woo','outil','secu'].includes(ALL[i].src)],['Tout le cours',()=>true],...[...new Set(ALL.map(q=>q.ch))].map(c=>[c,i=>ALL[i].ch===c])]
+ .forEach(([n,f],k)=>{const o=new Option(n,k);o._f=f;sel.appendChild(o)});
+let QZ={ids:[],pos:0,st:{},ord:{},rev:{}};
+function startQuiz(melange){const f=sel.options[sel.selectedIndex]._f;let ids=ALL.map((q,i)=>i).filter(f);if(melange)ids=shuffle(ids);
+ QZ={ids,pos:0,st:{},ord:{},rev:{}};drawQuiz()}
+function drawQuiz(){const z=document.getElementById('qzone');z.textContent='';const n=QZ.ids.length;if(!n)return;
+ const i=QZ.ids[QZ.pos],Q=ALL[i];QZ.st[i]=QZ.st[i]||{};QZ.ord[i]=QZ.ord[i]||ordreDe(Q);
+ const grid=el('div','grid small');QZ.ids.forEach((j,k)=>{const b=el('button','nb',String(k+1));if(k===QZ.pos)b.classList.add('cur');
+  if(QZ.rev[j]!=null)b.classList.add(QZ.rev[j]===1?'g':QZ.rev[j]>0?'p':'r');b.addEventListener('click',()=>{QZ.pos=k;drawQuiz()});grid.appendChild(b)});
+ z.appendChild(grid);
+ const card=el('div','card');card.appendChild(el('div','qnum','Question '+(QZ.pos+1)+' / '+n));
+ const key=Q.q;if(key in etat&&QZ.rev[i]==null)card.appendChild(el('div','expl',etat[key]===1?'Déjà réussie avant':'Ratée la dernière fois : à revoir'));
+ const rv=QZ.rev[i]!=null;card.appendChild(renderQ(Q,QZ.st[i],QZ.ord[i],rv,()=>{if(Q.t!=='m'&&Q.t!=='a'&&!rv)verifier()}));
+ if(rv){const nt=QZ.rev[i];card.appendChild(el('div','verdict '+(nt===1?'g':nt>0?'p':'r'),(nt===1?'Correct':nt>0?'Partiellement correct':'Incorrect')+' : note de '+fmt(nt)+' sur 1,00'))}
+ const bar=el('div','bar');const prev=el('button','btn sec','← Précédente');prev.disabled=QZ.pos===0;prev.addEventListener('click',()=>{QZ.pos--;drawQuiz()});
+ const ver=el('button','btn','Vérifier');ver.hidden=rv||!(Q.t==='m'||Q.t==='a');ver.addEventListener('click',verifier);
+ const next=el('button','btn sec','Suivante →');next.disabled=QZ.pos===n-1;next.addEventListener('click',()=>{QZ.pos++;drawQuiz()});
+ bar.append(prev,ver,next);card.appendChild(bar);z.appendChild(card);
+ const done=Object.values(QZ.rev);document.getElementById('qzscore').textContent='Cette série : '+fmt(done.reduce((a,b)=>a+b,0))+' / '+done.length+' (sur '+n+' questions)'}
+function verifier(){const i=QZ.ids[QZ.pos],Q=ALL[i];const nt=note(Q,QZ.st[i]);QZ.rev[i]=nt;etat[Q.q]=nt===1?1:0;save();drawQuiz()}
+sel.addEventListener('change',()=>startQuiz(false));
+document.getElementById('qzmix').addEventListener('click',()=>startQuiz(true));
+document.getElementById('qzreset').addEventListener('click',()=>{etat={};save();startQuiz(false)});
+addEventListener('keydown',e=>{if(document.getElementById('v-quiz').hidden||e.target.tagName==='SELECT')return;
+ if(e.key==='ArrowRight'&&QZ.pos<QZ.ids.length-1){QZ.pos++;drawQuiz()}else if(e.key==='ArrowLeft'&&QZ.pos>0){QZ.pos--;drawQuiz()}});
+startQuiz(false);
+
+// ---------- examen blanc façon Moodle ----------
+let EX=null,timer=null;
+const eb=document.getElementById('ebzone');
+function ebAccueil(){clearInterval(timer);EX=null;eb.textContent='';const c=el('div','card');
+ c.appendChild(el('h3',null,'Choisis ton examen'));
+ const nW=ALL.filter(q=>['woo','outil','secu'].includes(q.src)).length;
+ const modes=[['wooflash','Wooflash complet + outils + sécurité ('+nW+' questions)'],['tirage','Tirage de 35 questions dans tout le cours (dont 15 Wooflash)']];
+ modes.forEach(([v,t],k)=>{const l=el('label','arow');const r=el('input');r.type='radio';r.name='ebm';r.value=v;r.checked=k===0;l.append(r,el('span',null,t));c.appendChild(l)});
+ const l2=el('label','arow');l2.appendChild(el('span',null,'Durée (minutes)'));const d=el('input');d.type='number';d.value=60;d.min=5;d.style.width='80px';l2.appendChild(d);c.appendChild(l2);
+ c.appendChild(el('p','expl','Comme sur Moodle : la grille des numéros passe en gris foncé quand tu as répondu, le drapeau marque une question pour y revenir, et tu soumets tout à la fin. Les questions à plusieurs réponses et les associations donnent des points partiels.'));
+ const go=el('button','btn','Commencer le test');go.addEventListener('click',()=>{const m=c.querySelector('input[name=ebm]:checked').value;
+  let ids;if(m==='wooflash')ids=shuffle(ALL.map((q,i)=>i).filter(i=>['woo','outil','secu'].includes(ALL[i].src)));
+  else{const w=shuffle(ALL.map((q,i)=>i).filter(i=>ALL[i].src==='woo')).slice(0,15);ids=shuffle([...w,...shuffle(ALL.map((q,i)=>i).filter(i=>!w.includes(i))).slice(0,20)])}
+  EX={ids,pos:0,st:ids.map(()=>({})),ord:ids.map(i=>ordreDe(ALL[i])),flag:ids.map(()=>false),fin:Date.now()+Math.max(5,+d.value||60)*60000,soumis:false,notes:null};
+  timer=setInterval(tick,1000);drawEx()});
+ c.appendChild(go);eb.appendChild(c)}
+function tick(){if(!EX||EX.soumis)return;const r=Math.max(0,EX.fin-Date.now());const t=document.getElementById('ebtime');
+ if(t){t.textContent=Math.floor(r/60000)+':'+String(Math.floor(r/1000)%60).padStart(2,'0');t.classList.toggle('urg',r<5*60000)}if(r<=0)soumettre()}
+function drawEx(){eb.textContent='';const lay=el('div','exlay');const main=el('div','exmain');const side=el('aside','exside');
+ const k=EX.pos,i=EX.ids[k],Q=ALL[i];
+ // colonne gauche façon Moodle
+ const row=el('div','qrow');const info=el('div','qinfo');
+ const h=el('div',null);h.append('Question ',el('b','big',String(k+1)));info.appendChild(h);
+ let nt=null;if(EX.soumis){nt=EX.notes[k];info.appendChild(el('div','st '+(nt===1?'g':nt>0?'p':'r'),nt===1?'Correct':nt>0?'Partiellement correct':'Incorrect'))}
+ else info.appendChild(el('div','st',answered(Q,EX.st[k])?'Réponse enregistrée':'Pas encore répondu'));
+ info.appendChild(el('div',null,EX.soumis?'Note de '+fmt(nt)+' sur 1,00':'Noté sur 1,00'));
+ if(!EX.soumis){const f=el('button','flagbtn',(EX.flag[k]?'⚑ Retirer la marque':'⚐ Marquer la question'));f.classList.toggle('on',EX.flag[k]);
+  f.addEventListener('click',()=>{EX.flag[k]=!EX.flag[k];drawEx()});info.appendChild(f)}
+ const qc=el('div','qcard');qc.appendChild(renderQ(Q,EX.st[k],EX.ord[k],EX.soumis,()=>majGrille()));
+ row.append(info,qc);main.appendChild(row);
+ const bar=el('div','bar');const prev=el('button','btn sec','← Page précédente');prev.disabled=k===0;prev.addEventListener('click',()=>{EX.pos--;drawEx()});
+ const next=el('button','btn',k===EX.ids.length-1?(EX.soumis?'Retour au début':'Terminer le test…'):'Page suivante →');
+ next.addEventListener('click',()=>{if(k<EX.ids.length-1){EX.pos++;drawEx()}else if(EX.soumis){EX.pos=0;drawEx()}else recap()});
+ bar.append(prev,next);main.appendChild(bar);
+ // panneau navigation
+ side.appendChild(el('h4',null,'Navigation du test'));
+ if(!EX.soumis){const t=el('div','chrono');t.id='ebtime';side.appendChild(el('div','small2','Temps restant'));side.appendChild(t)}
+ else{const tot=EX.notes.reduce((a,b)=>a+b,0);side.appendChild(el('div','resnote',fmt(tot)+' / '+EX.ids.length+',00'));side.appendChild(el('div','resnote20',fmt(tot/EX.ids.length*20)+' / 20'))}
+ const g=el('div','grid');g.id='ebgrid';side.appendChild(g);
+ const fin=el('button','btn',EX.soumis?'Nouvel examen':'Terminer le test…');fin.addEventListener('click',()=>EX.soumis?ebAccueil():recap());side.appendChild(fin);
+ lay.append(main,side);eb.appendChild(lay);majGrille();tick();scrollTo(0,0)}
+function majGrille(){const g=document.getElementById('ebgrid');if(!g)return;g.textContent='';
+ EX.ids.forEach((i,k)=>{const b=el('button','nb',String(k+1));
+  if(EX.soumis){const n=EX.notes[k];b.classList.add(n===1?'g':n>0?'p':'r')}else if(answered(ALL[i],EX.st[k]))b.classList.add('rep');
+  if(EX.flag[k])b.classList.add('flag');if(k===EX.pos)b.classList.add('cur');
+  b.addEventListener('click',()=>{EX.pos=k;drawEx()});g.appendChild(b)});
+ if(!EX.soumis){const inf=eb.querySelector('.qinfo .st');if(inf)inf.textContent=answered(ALL[EX.ids[EX.pos]],EX.st[EX.pos])?'Réponse enregistrée':'Pas encore répondu'}}
+function recap(){eb.textContent='';const c=el('div','card');c.appendChild(el('h3',null,'Résumé de la tentative'));
+ const tb=el('table');const hr=el('tr');['Question','Statut','Marquée'].forEach(x=>hr.appendChild(el('th',null,x)));tb.appendChild(hr);
+ EX.ids.forEach((i,k)=>{const r=el('tr');const a=el('a',null,String(k+1));a.href='#';a.addEventListener('click',ev=>{ev.preventDefault();EX.pos=k;drawEx()});const td=el('td');td.appendChild(a);
+  r.append(td,el('td',null,answered(ALL[i],EX.st[k])?'Réponse enregistrée':'Pas encore répondu'),el('td',null,EX.flag[k]?'⚑':''));tb.appendChild(r)});
+ const nr=EX.ids.filter((i,k)=>!answered(ALL[i],EX.st[k])).length;
+ c.appendChild(el('p',null,nr?nr+' question(s) sans réponse.':'Toutes les questions ont une réponse.'));
+ const tw=el('div','scroll');tw.appendChild(tb);c.appendChild(tw);
+ const bar=el('div','bar');const back=el('button','btn sec','Retour à la tentative');back.addEventListener('click',drawEx);
+ const go=el('button','btn','Tout envoyer et terminer');go.addEventListener('click',soumettre);bar.append(back,go);c.appendChild(bar);
+ const t=el('div','chrono');t.id='ebtime';c.prepend(t);eb.appendChild(c);tick()}
+function soumettre(){if(!EX||EX.soumis)return;clearInterval(timer);EX.soumis=true;EX.notes=EX.ids.map((i,k)=>note(ALL[i],EX.st[k]));
+ EX.ids.forEach((i,k)=>{etat[ALL[i].q]=EX.notes[k]===1?1:0});save();EX.pos=0;drawEx()}
+ebAccueil();
+</script>
+</body>
+</html>
