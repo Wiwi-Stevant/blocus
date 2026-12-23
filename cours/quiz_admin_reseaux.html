@@ -1,246 +1,124 @@
 <!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Révision Administration des réseaux</title>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin réseaux : préparer l’examen</title>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--ld0:#ffffff;--ld1:#d5dbe0;--ld2:#eef1f3;--ld3:#0b0d0f;--ld4:#434c54;--ld5:#b9c2c9;--ld6:#1554c0;--ld7:#0f7a52;--ld8:#b91c12;--ld9:#e7f6ef;--ld10:#fdeceb;--ld11:#fff7d6;--ld12:#eef4ff;--ld13:#4a5560;--ld14:#fff;--ld15:#fff3d6;--ld16:#e8f3fb}
-:root[data-theme=dark]{color-scheme:dark;--ld0:#16191c;--ld1:#232a30;--ld2:#1c2226;--ld3:#e8ecef;--ld4:#a9b3bb;--ld5:#3a434b;--ld6:#7fb0ff;--ld7:#4cc99a;--ld8:#ff6a60;--ld9:#12301f;--ld10:#3a1c1a;--ld11:#3a3418;--ld12:#1a2740;--ld13:#8a96a1;--ld14:#111;--ld15:#3a3418;--ld16:#1c2a33}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--ld0:#16191c;--ld1:#232a30;--ld2:#1c2226;--ld3:#e8ecef;--ld4:#a9b3bb;--ld5:#3a434b;--ld6:#7fb0ff;--ld7:#4cc99a;--ld8:#ff6a60;--ld9:#12301f;--ld10:#3a1c1a;--ld11:#3a3418;--ld12:#1a2740;--ld13:#8a96a1;--ld14:#111;--ld15:#3a3418;--ld16:#1c2a33}}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mut:light-dark(#596070,#9aa1b2);--line:light-dark(#d9dce3,#2b303b);--soft:light-dark(#f4f5f8,#171b22);--red:light-dark(#c1121f,#ff6b6b);--blue:light-dark(#0b4f8a,#6cb4ff);--redbg:light-dark(#fdecee,#2a1517);--bluebg:light-dark(#e8f1fa,#112131);--teal:light-dark(#1d7f74,#4fd1c0)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Literata,Georgia,serif}
+.wrap{max-width:900px;margin:0 auto;padding:28px 16px}h1{font-size:clamp(32px,6vw,50px);line-height:1.08;margin:0 0 12px}h2{font-size:26px;line-height:1.2;margin:0 0 8px}
+section{border-top:1px solid var(--line)}.mut{color:var(--mut)}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button,input{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+button{cursor:pointer}button:hover{border-color:var(--blue)}button[aria-pressed=true]{background:var(--blue);color:var(--bg)}
+textarea{width:100%;min-height:80px;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.box{border-radius:12px;padding:14px 18px;margin:12px 0;background:var(--soft)}.ans{background:var(--redbg)}.idea{background:var(--bluebg)}
+details summary{cursor:pointer;min-height:44px;color:var(--blue);font-weight:600;padding-top:8px}
+svg{display:block;width:100%;background:var(--soft);border-radius:12px}svg text{fill:var(--ink);font-size:14px;text-anchor:middle}
+.z{fill:var(--bg);stroke:var(--line);stroke-width:2}.on{stroke:var(--red);stroke-width:4;fill:none}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left}td input{width:100%;padding:0 8px}
+.ok{border:2px solid var(--teal)}.ko{border:2px solid var(--red)}[hidden]{display:none}
+</style></head><body>
+<header class="wrap"><h1>Admin réseaux : préparer l’examen</h1>
+            <a href="../index.html">← Retour à l'accueil</a>
 
-:root{
- --bg:var(--ld0);--panel:var(--ld1);--panel2:var(--ld2);
- --ink:var(--ld3);--ink2:var(--ld4);--line:var(--ld5);
- --acc:#1d6cf0;--accink:var(--ld6);--ok:var(--ld7);--ko:var(--ld8);
- --okbg:var(--ld9);--kobg:var(--ld10);--hl:var(--ld11)}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:70px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-h1,h2,h3,h4{line-height:1.2;margin:0 0 .5em;text-wrap:balance}
-h1{font-size:clamp(28px,4vw,44px)}h2{font-size:clamp(22px,2.4vw,30px);margin-top:1.6em;border-bottom:2px solid var(--acc);padding-bottom:4px}h3{font-size:19px;margin-top:1.2em}h4{font-size:16px;margin:1em 0 .3em}
-p{margin:.5em 0}ul,ol{padding-inline-start:1.3em;margin:.4em 0}li{margin:.15em 0}
-code{font:14px ui-monospace,Consolas,monospace;background:var(--panel2);padding:1px 4px;border-radius:3px}
-pre{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:10px 14px;overflow-x:auto;font-size:13.5px}
-table{border-collapse:collapse;margin:.6em 0;width:100%;font-size:15px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--panel2)}
-.top{background:#0b0d0f;color:#fff;display:flex;align-items:center;gap:16px;padding:0 max(3vw,12px);border-bottom:3px solid var(--acc);position:sticky;top:0;z-index:5;flex-wrap:wrap}
-.marque{font-weight:700;padding:14px 0}.marque span{color:#7fb0ff}
-.nav{display:flex;gap:2px;overflow-x:auto;flex:1}
-.nav button{background:none;border:0;color:#cfd6db;padding:14px 12px 11px;font:inherit;font-size:15px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-3px;white-space:nowrap}
-.nav button:hover{color:#fff}.nav button[aria-current=page]{color:#fff;border-bottom-color:#7fb0ff;font-weight:600}
-.wrap{max-width:1100px;margin:0 auto;padding:24px max(4vw,16px) 64px}
-.view[hidden]{display:none}
-.lead{font-size:17px;color:var(--ink2)}
-.card{border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:14px 0}
-.cle{background:var(--hl);border-left:4px solid #e0b000;padding:8px 14px;border-radius:4px;margin:.8em 0}
-.toc{columns:2 260px;background:var(--panel2);padding:12px 18px;border-radius:8px}
-.toc a{display:block;color:var(--accink);text-decoration:none;padding:2px 0}
-details{border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:0 14px}
-details[open]{padding-bottom:10px}
-summary{cursor:pointer;padding:10px 0;font-weight:600}
-.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 7px;border-radius:10px;background:var(--panel);color:var(--ink2);margin-left:6px;vertical-align:middle}
-.opts{display:grid;gap:6px;margin:8px 0}
-.opts button{text-align:left;font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
-.opts button:hover{border-color:var(--acc)}
-.opts button.ok{background:var(--okbg);border-color:var(--ok)}.opts button.ko{background:var(--kobg);border-color:var(--ko)}
-.expl{font-size:15px;color:var(--ink2);border-left:3px solid var(--acc);padding-left:10px;margin-top:6px}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
-.btn{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
-.btn.sec{background:none;color:var(--accink)}
-select{font:inherit;padding:6px;border-radius:6px}
-.score{font-weight:700;font-size:18px}
-.chrono{font:700 26px ui-monospace,monospace;margin:4px 0 10px}.chrono.urg{color:var(--ko)}
-.themebtn{background:none;border:1px solid #556;color:#fff;border-radius:6px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer;margin-left:auto}
-.opt{display:flex;gap:10px;align-items:flex-start}.opt .box{flex:none;width:1.2em}.opt.sel{border-color:var(--acc);background:var(--ld12)}
-.opts button.ok{background:var(--okbg);border-color:var(--ok)}.opts button.ko{background:var(--kobg);border-color:var(--ko)}
-.arow{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin:4px 0;flex-wrap:wrap}
-.arow.ok{background:var(--okbg)}.arow.ko{background:var(--kobg)}.arow select{max-width:100%}.corr{color:var(--ok);font-weight:600}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:6px;margin:10px 0}.grid.small{grid-template-columns:repeat(auto-fill,minmax(32px,1fr))}
-.nb{position:relative;height:38px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;overflow:hidden}
-.grid.small .nb{height:30px;font-size:13px}
-.nb.rep{background:var(--ld13);color:var(--ld14)}
-.nb.cur{outline:2px solid var(--acc);outline-offset:1px}
-.nb.flag::after{content:"";position:absolute;top:0;right:0;border-style:solid;border-width:0 12px 12px 0;border-color:transparent #d0021b transparent transparent}
-.nb.g{background:var(--okbg);border-color:var(--ok)}.nb.r{background:var(--kobg);border-color:var(--ko)}.nb.p{background:var(--ld15);border-color:#d99a00}
-.exlay{display:grid;grid-template-columns:1fr 250px;gap:20px;align-items:start}
-@media(max-width:800px){.exlay{grid-template-columns:1fr}.exside{order:-1}}
-.exside{border:1px solid var(--line);border-radius:8px;padding:12px 14px;position:sticky;top:64px}
-.exside h4{margin:0 0 6px}.small2{font-size:13px;color:var(--ink2)}
-.qrow{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:start}
-@media(max-width:600px){.qrow{grid-template-columns:1fr}}
-.qinfo{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:10px;font-size:13.5px;line-height:1.5}
-.qinfo .big{font-size:20px}.qinfo .st.g{color:var(--ok);font-weight:600}.qinfo .st.r{color:var(--ko);font-weight:600}.qinfo .st.p{color:#c08400;font-weight:600}
-.flagbtn{margin-top:8px;background:none;border:0;padding:0;color:var(--accink);font:inherit;font-size:13px;cursor:pointer;text-align:left}.flagbtn.on{color:#d0021b}
-.qcard{border:1px solid var(--line);border-radius:8px;padding:14px 18px;background:var(--ld16)}
-.qnum{font-weight:700;color:var(--ink2);margin-bottom:6px}
-.verdict{margin-top:10px;font-weight:600}.verdict.g{color:var(--ok)}.verdict.r{color:var(--ko)}.verdict.p{color:#c08400}
-.resnote{font:700 22px Inter,system-ui,sans-serif}.resnote20{font-weight:600;color:var(--ink2);margin-bottom:6px}
-.scroll{overflow-x:auto}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
-</style>
-</head>
-<body>
-<header class="top">
-        <a href="../index.html">← Retour à l'accueil</a>
- <div class="marque">Administration <span>des réseaux</span></div>
- <nav class="nav" id="nav"><button data-v="accueil">Accueil</button><button data-v="quiz">Quiz</button><button data-v="blanc">Examen blanc</button></nav>
- <button class="themebtn" id="theme"></button>
-</header>
-<main class="wrap">
-<section class="view" id="v-accueil">
-<h1>Révision Administration des réseaux</h1>
-<p class="lead" id="lead"></p>
-<div class="two">
-<div class="card"><h3>Comment utiliser ce site</h3><ol>
-<li><b>Quiz</b> : choisis un chapitre. La correction s’affiche après chaque réponse.</li>
-<li><b>Examen blanc</b> : 20 questions en 20 minutes, avec grille des numéros, drapeaux et note à la fin.</li></ol></div>
-<div class="card"><h3>Chapitres</h3><ul id="chap"></ul></div>
-</div>
-</section>
-<section class="view" id="v-quiz" hidden><h1>Quiz</h1>
-<div class="bar"><select id="sel"></select><button class="btn" id="go">Recommencer</button><button class="btn sec" id="redo">Refaire mes erreurs</button><span class="score" id="sc"></span></div>
-<div id="list"></div></section>
-<section class="view" id="v-blanc" hidden><h1>Examen blanc</h1><div id="ex"></div></section>
+<p class="mut">L’examen de janvier 2022 corrigé, les sujets probables tirés de ton cours, et de quoi t’entraîner. Écris ta réponse avant d’ouvrir la correction.</p>
+<div class="row" id="tabs"><button data-t="q" aria-pressed="true">Questions</button><button data-t="fw" aria-pressed="false">Schéma firewall</button><button data-t="tr" aria-pressed="false">Ports et acronymes</button></div></header>
+
+<main>
+<section id="q"><div class="wrap">
+<div class="row"><button data-f="old">Examen 2022 (20 questions)</button><button data-f="new">Autres sujets probables</button><button data-f="blanc">Tirer un examen blanc</button><button data-f="rev">À revoir</button><b id="score"></b></div>
+<div id="list"></div></div></section>
+
+<section id="fw" hidden><div class="wrap"><h2>Un seul firewall, plusieurs zones</h2>
+<p>La question 1 de 2022. Redessine ce schéma logique de mémoire, puis clique sur un flux pour voir son chemin et sa justification.</p>
+<svg viewBox="0 0 600 370" role="img" aria-label="Firewall central relié à Internet, à la DMZ et à trois VLAN internes"></svg>
+<div class="row" id="flux"></div><div class="box ans" id="why">Règle de base : tout ce qui n’est pas explicitement autorisé est refusé (deny all).</div>
+<div class="box idea">À l’examen : nomme les zones, donne un sous-réseau par VLAN, puis un tableau source, destination, port, justification. Exemple du cours : utilisateurs 10.10.10.0/24 (VLAN 10), serveurs 10.10.20.0/24 (VLAN 20), DMZ 10.10.40.0/25 (VLAN 40), administration 10.10.50.0/24 (VLAN 50).<br><b>Piège :</b> n’ouvre jamais RDP ou SSH depuis Internet. L’administration à distance passe par un VPN. L’ancien corrigé ne le précise pas.</div></div></section>
+
+<section id="tr" hidden><div class="wrap"><h2>Tableau à compléter</h2>
+<p>Comme le tableau de l’examen : six lignes au hasard. Pour le port, écris seulement le numéro principal.</p>
+<table><thead><tr><th>Protocole</th><th>Port</th><th>TCP, UDP ou les deux</th></tr></thead><tbody id="ports"></tbody></table>
+<div class="row"><button id="chk">Vérifier</button><button id="newp">Six autres</button><span id="pres" role="status"></span></div>
+<h2>Acronymes</h2><div class="box"><p id="ac" style="font-size:30px;margin:0"></p><p id="acd" style="min-height:3em"></p>
+<div class="row"><button id="show">Voir la signification</button><button id="nexta">Suivant</button></div></div></div></section>
 </main>
+
 <script>
-// Format : [question, bonne réponse, fausse 1, fausse 2, explication]
-const Q={
-"Planification et topologies":[
-["Que représente la topologie logique ?","L’organisation IP et la circulation des données","L’emplacement réel du matériel","Le chemin des câbles dans les baies","L’emplacement réel, c’est la topologie physique."],
-["Combien de liaisons pour un maillage complet de 6 nœuds ?","15","12","30","N × (N−1) / 2 = 6 × 5 / 2."],
-["Quelle plage fait partie de la RFC 1918 ?","172.16.0.0/12","172.32.0.0/12","192.169.0.0/16","Les autres blocs : 10.0.0.0/8 et 192.168.0.0/16."],
-["Que permet VLSM ?","Des masques différents selon les sous-réseaux","Un masque unique dicté par la classe","La traduction des adresses privées","On découpe au plus juste."],
-["À quoi sert un IPAM ?","Être la source de vérité des adresses","Attribuer les noms de domaine publics","Filtrer le trafic entre les VLAN","Exemples : NetBox, phpIPAM, Infoblox."]],
-"LAN, WAN et SAN":[
-["Quelle couche fait le routage inter-VLAN et les ACL (modèle 3 couches) ?","Distribution","Accès","Cœur","Le cœur transporte vite, sans filtrage lourd."],
-["Dans un Collapsed Core, quelles couches fusionnent ?","Distribution et cœur","Accès et distribution","Accès et cœur","Adapté aux PME."],
-["En Spine-Leaf, les switches Leaf se connectent…","À tous les Spine, jamais entre eux","À un seul Spine et entre eux","Uniquement aux autres Leaf","Idéal pour le trafic Est-Ouest."],
-["Sur quoi MPLS achemine-t-il les paquets ?","Un label","L’adresse MAC","Le port TCP","La QoS utilise les bits EXP/TC du label."],
-["Quel type d’accès offre un SAN ?","Bloc","Fichier","Objet","Le NAS offre un accès fichier (NFS, SMB)."],
-["Quel identifiant joue le rôle de « MAC » sur un SAN Fibre Channel ?","WWN","LUN","OID","Il est porté par la carte HBA."],
-["Que fait le zoning ?","Il définit quels initiateurs voient quelles cibles","Il répartit les données entre les disques","Il réplique la baie vers un autre site","Il isole les environnements."],
-["Qu’est-ce qu’un LUN ?","Une tranche de stockage présentée aux serveurs","Une carte d’interface vers le SAN","Un disque de secours remplaçable à chaud","C’est l’unité d’attribution."]],
-"RAID, disponibilité et datacenter":[
-["Quel RAID ne tolère aucune panne ?","RAID 0","RAID 1","RAID 5","Le RAID 0 fait seulement du striping."],
-["Capacité utile de 4 disques de 1 To en RAID 5 ?","3 To","2 To","4 To","(N−1) × capacité."],
-["Capacité utile de 5 disques de 1 To en RAID 6 ?","3 To","4 To","2,5 To","(N−2) × capacité."],
-["Capacité utile de 4 disques de 1 To en RAID 10 ?","2 To","4 To","3 To","Le miroir consomme 50 % de la capacité brute."],
-["Que définit le RPO ?","La perte de données maximale, en durée","La durée maximale de restauration","Le pourcentage de disponibilité annuel","La durée de restauration, c’est le RTO."],
-["Un site de secours déjà synchronisé et opérationnel est un…","Hot site","Warm site","Cold site","Le cold site reste à installer."],
-["Quelle différence entre FT et HA ?","La FT ne montre aucune interruption, la HA peut en avoir une courte","La HA ne montre aucune interruption, la FT peut en avoir une courte","La FT concerne les données, la HA uniquement l’électricité","La HA minimise le temps d’indisponibilité."],
-["Quel Tier permet la maintenance sans coupure sans être tolérant aux pannes ?","Tier III","Tier II","Tier IV","Tier III : 99,982 %, environ 1,6 h d’arrêt par an."],
-["Où place-t-on les équipements lourds dans un rack ?","En bas","En haut","Au milieu","Les équipements réseau vont en haut."],
-["En PaaS, que gère le client ?","Le code et les données","L’OS et le code","Uniquement la configuration","IaaS : dès l’OS. SaaS : configuration et usage."]],
-"Serveurs et virtualisation":[
-["Quel mode de Windows Server est recommandé en production ?","Server Core","Desktop Experience","Essentials","Surface d’attaque réduite."],
-["Lequel est un hyperviseur de type 2 ?","VirtualBox","VMware ESXi","Proxmox VE","Il s’installe sur un OS existant."],
-["Que fait le ballooning ?","Il récupère la RAM inutilisée des VM","Il ajoute des vCPU à une VM","Il agrandit un disque virtuel","Mécanisme de gestion de la vRAM."],
-["Un disque en thin provisioning…","N’occupe que l’espace réellement utilisé","Est alloué en totalité à la création","Est toujours stocké en mémoire","Il faut surveiller l’espace disponible."],
-["Un snapshot est…","Un point de restauration, pas une sauvegarde","Une sauvegarde externalisée complète","Un modèle pour déployer des VM","Il dépend du disque de base et des deltas."],
-["En cas de panne d’un hôte, la HA du cluster…","Redémarre les VM sur un autre hôte","Migre les VM à chaud sans coupure","Restaure les VM depuis une sauvegarde","La migration à chaud exige un hôte source en vie."],
-["Que fait DRS ?","Il équilibre la charge en migrant des VM","Il chiffre les disques virtuels","Il réplique la forêt Active Directory","Il s’appuie sur la Live Migration."]],
-"Services réseaux et ports":[
-["Quel enregistrement DNS résout une IP en nom ?","PTR","CNAME","SRV","SRV localise les services."],
-["Dans quel ordre se déroule DORA ?","Discover, Offer, Request, Acknowledge","Discover, Offer, Response, Accept","Demand, Offer, Request, Allow","DHCP utilise UDP 67 et 68."],
-["Pourquoi un relais DHCP ?","Les routeurs bloquent le broadcast","Le serveur ne gère qu’une étendue","Les clients n’ont pas d’adresse MAC","Le relais transfère la demande en unicast."],
-["Écart horaire maximal toléré par Kerberos ?","5 minutes","15 minutes","1 heure","D’où l’importance de NTP (UDP 123)."],
-["Quel port utilise LDAPS ?","TCP 636","TCP 389","TCP 445","389 = LDAP, 445 = SMB."],
-["Quel port ne doit jamais être exposé sur Internet pour les fichiers ?","TCP 445","TCP 443","UDP 443","C’est le port SMB."],
-["Port par défaut de PostgreSQL ?","5432","3306","1433","3306 = MySQL, 1433 = SQL Server."],
-["Que place-t-on en DMZ pour la messagerie ?","Le relais mail (SEG)","Le serveur de boîtes aux lettres","Le contrôleur de domaine","La Mailbox reste dans le LAN."],
-["Un reverse proxy gère principalement…","Le trafic web entrant vers les backends","Le trafic sortant des postes clients","L’attribution des adresses IP","Le trafic sortant, c’est le forward proxy."],
-["Dans une PKI à deux niveaux, la Root CA est…","Hors ligne","Exposée en DMZ","Installée sur chaque poste","La Sub-CA émet les certificats au quotidien."]],
-"Active Directory":[
-["Quelle est la frontière ultime de sécurité ?","La forêt","Le domaine","L’OU","Le domaine délimite l’administration."],
-["Une GPO ne peut pas être liée directement à…","Un groupe","Un site","Une OU","On restreint ensuite par filtrage de sécurité."],
-["Ordre d’application des GPO ?","Local, Site, Domaine, OU","Site, Local, OU, Domaine","OU, Domaine, Site, Local","LSDOU : la dernière gagne, sauf Enforced."],
-["Quel rôle FSMO sert de référence horaire ?","PDC Emulator","RID Master","Infrastructure Master","Il traite aussi en priorité les mots de passe."],
-["Quels rôles FSMO sont uniques par forêt ?","Schema Master et Domain Naming Master","PDC Emulator et RID Master","RID Master et Infrastructure Master","Les trois autres existent par domaine."],
-["Dans AGDLP, où attribue-t-on les permissions ?","Au groupe Domain Local","Au groupe Global","Directement aux comptes","Comptes → Global → Domain Local → Permissions."],
-["Un groupe de distribution…","Ne peut pas recevoir de permissions","Sert à filtrer les GPO","Possède les mêmes droits qu’un groupe de sécurité","Il n’a pas de SID."],
-["Domaine A approuve B (sens unique). Qui accède à quoi ?","Les utilisateurs de B aux ressources de A","Les utilisateurs de A aux ressources de B","Chacun aux ressources de l’autre","La confiance va des ressources vers les utilisateurs."],
-["La réplication intersite est par défaut…","Planifiée et compressée","Quasi instantanée et non compressée","Manuelle et non compressée","180 minutes par défaut."],
-["À quoi sert le mode Loopback ?","Appliquer des réglages utilisateur selon l’OU du PC","Bloquer l’héritage des GPO parentes","Forcer la réplication de SYSVOL","Utile en RDS, salles de cours, bornes."]],
-"Sécurité":[
-["Un administrateur doit lire ses emails avec…","Son compte standard","Son compte administrateur","Le compte Domain Admin","Séparation des comptes."],
-["Le MFA combine le mot de passe avec…","Un facteur d’une autre nature","Un second mot de passe","Une question secrète","Quelque chose qu’on a ou qu’on est."],
-["Différence entre scan de vulnérabilités et pentest ?","Le pentest exploite les failles pour prouver l’impact","Le scan exploite les failles, pas le pentest","Le pentest se fait sans autorisation","Un pentest exige une autorisation écrite."],
-["Un pentest avec des informations partielles est en…","Grey Box","Black Box","White Box","Meilleur équilibre réalisme et efficacité."],
-["Délai recommandé pour une faille critique activement exploitée ?","Moins de 72 heures","Moins de 30 jours","Moins de 90 jours","30 jours pour les mises à jour standard."],
-["Une gravité CVSS de 7,5 est…","High","Medium","Critical","High : de 7,0 à 8,9."],
-["Que signifie EOS pour un système ?","Plus aucun correctif de sécurité","Fin de la vente seulement","Arrêt immédiat du système","Il continue de tourner, mais reste vulnérable."]],
-"Monitoring":[
-["Quel port reçoit les traps SNMP ?","UDP 162","UDP 161","UDP 2055","161 = polling, 2055 = NetFlow."],
-["Quelle version de SNMP chiffre les échanges ?","SNMPv3","SNMPv2c","SNMPv1","v1 et v2c sont en clair."],
-["Ping utilise…","ICMP Echo","SNMP Get","TCP 22","Il mesure aussi la latence."],
-["Que décrit NetFlow ?","Qui communique avec qui, et combien","Le contenu complet des paquets","La température des équipements","Il analyse des métadonnées."],
-["La supervision agentless convient surtout…","Aux switches et imprimantes","Aux logs détaillés d’un OS","À la collecte la plus fine","On interroge via SNMP, WMI, SSH ou ICMP."]]
-};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+// [titre, réponse, piège ou détail]
+const OLD=[
+['Schéma logique autour d’un firewall unique : quels flux ouvrir et pourquoi ?','Zones : Internet (WAN), DMZ (serveurs exposés), LAN utilisateurs, VLAN serveurs, VLAN administration. On n’ouvre que les flux nécessaires, chacun justifié.','Voir l’onglet « Schéma firewall ».'],
+['Qu’est-ce qu’un hyperviseur ? Combien de classes ?','Logiciel qui crée et gère des machines virtuelles en leur partageant le matériel. <b>Deux</b> types : type 1 (bare metal, directement sur le matériel : ESXi, Hyper-V, Proxmox) et type 2 (hosted, sur un OS hôte : VirtualBox, VMware Workstation).','Type 1 : production. Type 2 : poste de travail, tests.'],
+['Modèle hiérarchique multicouche d’un LAN','<b>Accès</b> : connecte les utilisateurs (VLAN, PoE, sécurité des ports). <b>Distribution</b> : agrège l’accès, routage inter-VLAN, ACL, politiques. <b>Cœur</b> : backbone très rapide et redondant.','Dessine les trois étages avec des liens doublés.'],
+['Acronymes : signification, protocole et port (GPO, IaaS, PXE, MIB et tout le tableau)','<div style="overflow-x:auto"><table><tr><th>Acronyme</th><th>Signification</th><th>Port</th></tr><tr><td>GPO</td><td>Group Policy Object</td><td>–</td></tr><tr><td>IaaS</td><td>Infrastructure as a Service</td><td>–</td></tr><tr><td>MIB</td><td>Management Information Base</td><td>–</td></tr><tr><td>CVE</td><td>Common Vulnerabilities and Exposures</td><td>–</td></tr><tr><td>FQDN</td><td>Fully Qualified Domain Name</td><td>–</td></tr><tr><td>FSMO</td><td>Flexible Single Master Operations</td><td>–</td></tr><tr><td>LAN</td><td>Local Area Network</td><td>–</td></tr><tr><td>WAN</td><td>Wide Area Network</td><td>–</td></tr><tr><td>SAN</td><td>Storage Area Network</td><td>–</td></tr><tr><td>ISL</td><td>Inter-Site Link (lien entre sites AD)</td><td>–</td></tr><tr><td>PDC</td><td>Primary Domain Controller</td><td>–</td></tr><tr><td>PXE</td><td>Preboot Execution Environment</td><td>UDP 67, 68, 69</td></tr><tr><td>Kerberos</td><td>Protocole d’authentification</td><td>TCP/UDP 88</td></tr><tr><td>HTTP</td><td>HyperText Transfer Protocol</td><td>TCP 80</td></tr><tr><td>HTTPS</td><td>HyperText Transfer Protocol Secure</td><td>TCP 443</td></tr><tr><td>DNS</td><td>Domain Name System</td><td>TCP/UDP 53</td></tr><tr><td>FTP</td><td>File Transfer Protocol</td><td>TCP 20, 21</td></tr><tr><td>SMTP</td><td>Simple Mail Transfer Protocol</td><td>TCP 25, 587</td></tr><tr><td>LDAP</td><td>Lightweight Directory Access Protocol</td><td>TCP/UDP 389</td></tr><tr><td>LDAPS</td><td>LDAP sécurisé par TLS</td><td>TCP 636</td></tr><tr><td>NFS</td><td>Network File System</td><td>TCP/UDP 2049</td></tr><tr><td>POP3</td><td>Post Office Protocol version 3</td><td>TCP 110</td></tr><tr><td>IMAP</td><td>Internet Message Access Protocol</td><td>TCP 143, 993</td></tr><tr><td>NTP</td><td>Network Time Protocol</td><td>UDP 123</td></tr><tr><td>SNMP</td><td>Simple Network Management Protocol</td><td>UDP 161, 162</td></tr></table></div>','Cache la correction et récite, puis entraîne-toi dans « Ports et acronymes ».'],
+['Qu’est-ce qu’un Global Catalog ?','Rôle d’un contrôleur de domaine qui contient <b>tous les objets de la forêt</b> : copie complète de son domaine et copie partielle, en lecture seule, des autres. Il permet les recherches et l’ouverture de session à l’échelle de la forêt.','Piège : l’ancien corrigé dit « d’un domaine ». C’est la <b>forêt</b>. Ports 3268 et 3269 (TLS).'],
+['Qu’est-ce qu’un trap ? À quel protocole est-il lié ?','Notification envoyée spontanément par l’agent au serveur de supervision (NMS) lors d’un événement. Protocole <b>SNMP, UDP 162</b>.','À opposer au polling : le NMS interroge l’agent (UDP 161).'],
+['Thick ou thin provisioning ? Qu’est-ce qu’un VMDK ?','Thick : tout l’espace est réservé à la création. Thin : alloué à l’usage, avec risque de saturation du stockage. VMDK : fichier de disque virtuel VMware.',''],
+['Rôle des OU et ordre d’application des GPO','Les OU organisent les objets d’un domaine, permettent la délégation et le ciblage des GPO. Ordre <b>LSDOU</b> : Local, Site, Domaine, OU. En cas de conflit, la dernière appliquée gagne (hors « Enforced » et blocage d’héritage).',''],
+['Qu’est-ce qu’un VMDK ?','Fichier de disque virtuel VMware : il contient les données du disque d’une VM (OS et fichiers). Il peut être thick (fixe) ou thin (dynamique).',''],
+['Qu’est-ce que SysPrep ?','Outil Microsoft qui généralise une image Windows avant clonage (supprime le SID et les éléments propres à la machine).',''],
+['Qu’est-ce que le hardening d’un serveur ? Pourquoi ?','Durcissement : supprimer les services et logiciels inutiles, fermer les ports, appliquer les correctifs, moindre privilège, MFA, journalisation. But : <b>réduire la surface d’attaque</b> et limiter l’impact d’une compromission.','Cite au moins trois mesures.'],
+['Qu’est-ce que le disaster recovery ?','Moyens techniques et organisationnels pour restaurer les services après un sinistre majeur : sauvegardes, réplication vers un site distant, procédures documentées et testées. <b>RTO</b> : durée d’interruption acceptable. <b>RPO</b> : perte de données acceptable.','La HA absorbe une panne locale ; le DR intervient quand elle ne suffit plus.'],
+['Sous-réseaux et plan d’adressage IP : découpe 192.168.1.0/24','Un sous-réseau divise un réseau IP en segments, pour la sécurité et l’efficacité. Le masque fixe la taille. En /26 : <b>4 sous-réseaux de 62 hôtes</b> : .0, .64, .128 et .192 (broadcasts .63, .127, .191, .255).','Hôtes utilisables : 2 puissance (32 moins le préfixe), moins 2.'],
+['Quels sont les avantages de la virtualisation ? Qu’est-ce qu’un snapshot ?','Moins de matériel, donc moins de coûts (électricité, climatisation). Sauvegarde et migration des VM facilitées, portabilité entre hyperviseurs compatibles. Snapshot : état d’une VM figé à un instant, pour tester ou revenir en arrière.','Un snapshot n’est pas une sauvegarde.'],
+['Qu’est-ce que le polling SNMP (supervision active) ?','Le serveur de supervision connaît les équipements et les <b>interroge périodiquement</b> (UDP 161) pour obtenir une vue du réseau. L’écriture (SET) permet de configurer une machine, mais on l’évite.','Le trap est l’inverse : l’agent envoie de lui-même (UDP 162).'],
+['Qu’est-ce qu’un proxy ? Quels objectifs ?','Intermédiaire entre un client et un serveur cible : il reçoit la requête, la transmet et renvoie la réponse. Objectifs : <b>sécurité, performances (cache), contrôle, confidentialité</b>.',''],
+['Qu’est-ce qu’un reverse proxy ?','Intermédiaire placé devant les serveurs backend : il reçoit les requêtes des clients, les dirige vers le bon serveur et renvoie la réponse. Sécurité, performances, terminaison TLS, répartition de charge simple.','Il protège les serveurs ; le forward proxy agit pour les clients.'],
+['Qu’est-ce qu’un load balancer ?','Il répartit les requêtes entre plusieurs serveurs pour éviter la surcharge, surveille leur santé et écarte un serveur défaillant.',''],
+['Qu’est-ce qu’un audit ?','Identification et évaluation des risques (opérationnels, financiers, de réputation) liés à l’informatique d’une organisation, selon le cadre réglementaire du secteur ou des référentiels de bonnes pratiques.','Il diffère selon la société.'],
+['Tableau : HTTPS, TCP 53, FTP, TCP 25','HTTPS : HyperText Transfer Protocol Secure, TCP 443. TCP 53 : DNS, Domain Name System. FTP : File Transfer Protocol, TCP 21 (contrôle) et 20 (données, mode actif). TCP 25 : SMTP, Simple Mail Transfer Protocol.','DNS utilise aussi UDP 53.']];
+const NEW=[
+['Les 5 rôles FSMO','Forêt : Schema Master, Domain Naming Master. Domaine : RID Master, PDC Emulator, Infrastructure Master.','2 par forêt, 3 par domaine.'],
+['Que signifie AGUDLP ?','Accounts → Global groups → Universal groups → Domain Local groups → Permissions.','Modèle pour les accès multi-domaines.'],
+['LDAP, Kerberos, NTLM','LDAP interroge l’annuaire (389, LDAPS 636). Kerberos authentifie par tickets (88). NTLM est l’ancien mécanisme de repli.',''],
+['DHCP : processus et relais','DORA : Discover, Offer, Request, Acknowledge (UDP 67/68). Le broadcast ne traverse pas un routeur : il faut un relais DHCP sur les autres VLAN.',''],
+['HA et DR : différence, types de sites de secours','HA : redondance et bascule locale pour minimiser l’indisponibilité. DR : reprise après sinistre. Cold site (à installer), warm site (équipé, à synchroniser), hot site (prêt à basculer).',''],
+['Scan de vulnérabilités, pentest, audit','Le scan détecte automatiquement les failles connues. Le pentest les exploite de façon contrôlée. L’audit évalue les risques par rapport à un cadre ou un référentiel.',''],
+['CVE, CVSS, EOL, EOS','CVE : identifiant d’une vulnérabilité publique. CVSS : score de gravité de 0 à 10. EOL : fin de vie du produit. EOS : fin du support.',''],
+['Snapshot : est-ce une sauvegarde ?','<b>Non.</b> C’est un point de restauration qui dépend du disque d’origine. À garder peu de temps.','']];
+const ALL=[...OLD,...NEW];
+let st={};try{st=JSON.parse(localStorage.getItem('adm2'))||{}}catch(e){}
+let cur='old',draw=[];
+function score(){$('#score').textContent=`${Object.values(st).filter(v=>v==1).length} / ${ALL.length} maîtrisées`}
+function render(f){cur=f;let ids=ALL.map((_,i)=>i);
+if(f=='old')ids=ids.slice(0,OLD.length);
+if(f=='new')ids=ids.slice(OLD.length);
+if(f=='rev')ids=ids.filter(i=>st[i]==0);
+if(f=='blanc')ids=ids.sort(()=>Math.random()-.5).slice(0,9);
+$('#list').innerHTML=ids.map((i,n)=>{const[q,a,p]=ALL[i];return `<article><h2 style="margin-top:28px">${n+1}. ${q}</h2><textarea aria-label="Ta réponse" placeholder="Ta réponse"></textarea><details><summary>Voir la correction</summary><div class="box ans">${a}</div>${p?`<p class="mut">${p}</p>`:''}<div class="row" data-i="${i}"><button data-v="1" aria-pressed="${st[i]==1}">Je savais</button><button data-v="0" aria-pressed="${st[i]==0}">À revoir</button></div></details></article>`}).join('')||'<p>Rien à revoir pour le moment. Marque une question « À revoir » pour la retrouver ici.</p>';
+$$('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f==f));score()}
+$('#list').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const r=b.parentNode;st[r.dataset.i]=+b.dataset.v;[...r.children].forEach(c=>c.setAttribute('aria-pressed',c==b));try{localStorage.setItem('adm2',JSON.stringify(st))}catch(x){}score()};
+$$('[data-f]').forEach(b=>b.onclick=()=>render(b.dataset.f));
+$$('[data-t]').forEach(b=>b.onclick=()=>$$('[data-t]').forEach(c=>{c.setAttribute('aria-pressed',c==b);$('#'+c.dataset.t).hidden=c!=b}));
 
-const $=id=>document.getElementById(id);
-const mix=a=>{a=[...a];for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
-function el(tag,cls,text,parent){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;if(parent)parent.appendChild(e);return e}
-function btn(cls,text,parent,fn){const b=el('button',cls,text,parent);b.onclick=fn;return b}
-const all=Object.values(Q).flat(),make=q=>({q,o:mix(q.slice(1,4)),a:null,f:false});
+// zones : [nom, x, y]
+const Z={W:['Internet (WAN)',300,40],F:['Firewall',300,180],D:['DMZ',90,180],U:['VLAN utilisateurs',100,325],S:['VLAN serveurs',300,325],A:['VLAN admin',500,325]};
+const FX=[
+['Web public','W','D','TCP 443 (et 80 pour rediriger) vers le reverse proxy : publier le site.'],
+['Mail entrant','W','D','TCP 25 vers le relais mail en DMZ, qui filtre avant de transmettre.'],
+['Relais vers messagerie','D','S','TCP 25, uniquement du relais vers le serveur mail interne.'],
+['DNS sortant','S','W','UDP et TCP 53, uniquement depuis les serveurs DNS internes.'],
+['Navigation','U','W','TCP 80 et 443 sortants, idéalement via un proxy.'],
+['Administration','A','D','SSH TCP 22 et RDP TCP 3389, uniquement depuis le VLAN admin.'],
+['Polling SNMP','A','D','UDP 161 du serveur de supervision (ici dans le VLAN admin) vers la DMZ.'],
+['Trap SNMP','D','A','UDP 162 de la DMZ vers le serveur de supervision.'],
+['VPN','W','F','IPsec : UDP 500 et 4500, terminé sur le firewall.']];
+function net(k){const f=FX[k],F=Z.F;let h=Object.entries(Z).map(([i,z])=>i=='F'?'':`<path d="M${z[1]} ${z[2]}L${F[1]} ${F[2]}" stroke="var(--line)" stroke-width="3"/>`).join('');
+if(f){const a=Z[f[1]],b=Z[f[2]],d=`M${a[1]} ${a[2]}L${F[1]} ${F[2]}L${b[1]} ${b[2]}`;h+=`<path class="on" d="${d}"/><circle r="8" fill="var(--red)"><animateMotion dur="2s" repeatCount="indefinite" path="${d}"/></circle>`}
+h+=Object.entries(Z).map(([i,[n,x,y]])=>`<rect class="z" x="${x-78}" y="${y-25}" width="156" height="50" rx="10" ${i=='F'?'style="stroke:var(--red)"':''}/><text x="${x}" y="${y+5}">${n}</text>`).join('');
+$('svg').innerHTML=h}
+$('#flux').innerHTML=FX.map((f,i)=>`<button aria-pressed="false">${f[0]}</button>`).join('');
+$$('#flux button').forEach((b,i)=>b.onclick=()=>{net(i);$('#why').textContent=FX[i][3];$$('#flux button').forEach(c=>c.setAttribute('aria-pressed',c==b))});
 
-// Onglets et thème
-function view(v){document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0)}
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>view(b.dataset.v));
-const root=document.documentElement;
-function theme(t){root.dataset.theme=t;$('theme').textContent=t==='dark'?'☀ Clair':'☾ Sombre';try{localStorage.setItem('theme',t)}catch(e){}}
-let t0;try{t0=localStorage.getItem('theme')}catch(e){}
-theme(t0||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
-$('theme').onclick=()=>theme(root.dataset.theme==='dark'?'light':'dark');
-$('lead').textContent=all.length+' questions tirées de ton cours, réparties en '+Object.keys(Q).length+' chapitres.';
-for(const [n,q] of Object.entries(Q)){el('li','',n+' ('+q.length+')',$('chap'));el('option','',n,$('sel')).value=n}
-el('option','','Tous les chapitres',$('sel')).value='*';
-
-// Quiz
-let items=[];
-function quiz(qs){
- items=mix(qs).map(make);$('list').innerHTML='';count();
- items.forEach((it,n)=>{
-  const c=el('div','card','',$('list'));el('div','qnum','Question '+(n+1),c);el('h3','',it.q[0],c);
-  const o=el('div','opts','',c);
-  it.o.forEach(r=>btn('',r,o,()=>{
-   if(it.a!==null)return;it.a=r;mark(o,it);
-   el('div','verdict '+(r===it.q[1]?'g':'r'),r===it.q[1]?'Correct':'Incorrect',c);el('div','expl',it.q[4],c);count();
-  }));
- });
-}
-function mark(o,it){[...o.children].forEach(b=>{b.disabled=true;if(b.textContent===it.q[1])b.className='ok';else if(b.textContent===it.a)b.className='ko'})}
-function count(){const d=items.filter(i=>i.a!==null);$('sc').textContent=d.filter(i=>i.a===i.q[1]).length+' / '+d.length+' (sur '+items.length+' questions)'}
-const chosen=()=>$('sel').value==='*'?all:Q[$('sel').value];
-$('sel').onchange=$('go').onclick=()=>quiz(chosen());
-$('redo').onclick=()=>{const e=items.filter(i=>i.a!==null&&i.a!==i.q[1]).map(i=>i.q);if(e.length)quiz(e)};
-
-// Examen blanc
-let ex=[],cur=0,end=0,timer=null,done=false;
-function intro(){const d=$('ex');d.innerHTML='';el('p','lead','20 questions tirées au hasard, 20 minutes, correction à la fin.',d);btn('btn','Commencer',d,()=>{ex=mix(all).slice(0,20).map(make);cur=0;done=false;end=Date.now()+12e5;clearInterval(timer);timer=setInterval(tick,500);draw()})}
-function left(){return Math.max(0,Math.round((end-Date.now())/1000))}
-function clock(){const s=left();return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-function tick(){if(!left())return finish();const c=$('chr');if(c){c.textContent=clock();c.className='chrono'+(left()<120?' urg':'')}}
-function finish(){clearInterval(timer);done=true;draw()}
-function draw(){
- const d=$('ex');d.innerHTML='';
- const good=ex.filter(i=>i.a===i.q[1]).length;
- if(done){el('div','resnote','Note : '+good+' / 20',d);el('div','resnote20',good>=10?'Réussi':'À retravailler',d)}
- const lay=el('div','exlay','',d),main=el('div','','',lay),side=el('div','exside','',lay),it=ex[cur];
- const card=el('div','qcard','',main);el('div','qnum','Question '+(cur+1)+' / 20',card);el('h3','',it.q[0],card);
- const o=el('div','opts','',card);
- it.o.forEach(r=>{const b=btn('opt'+(it.a===r?' sel':''),r,o,()=>{it.a=r;draw()})});
- if(done){mark(o,it);el('div','verdict '+(it.a===it.q[1]?'g':'r'),it.a===null?'Sans réponse':it.a===it.q[1]?'Correct':'Incorrect',card);el('div','expl',it.q[4],card)}
- else btn('flagbtn'+(it.f?' on':''),it.f?'⚑ Retirer le drapeau':'⚐ Marquer la question',card,()=>{it.f=!it.f;draw()});
- const bar=el('div','bar','',main);
- if(cur>0)btn('btn sec','Précédente',bar,()=>{cur--;draw()});
- if(cur<19)btn('btn','Suivante',bar,()=>{cur++;draw()});
- if(!done){const c=el('div','chrono',clock(),side);c.id='chr'}
- const g=el('div','grid small','',side);
- ex.forEach((x,n)=>btn('nb'+(done?(x.a===x.q[1]?' g':' r'):(x.a!==null?' rep':''))+(n===cur?' cur':'')+(x.f?' flag':''),n+1,g,()=>{cur=n;draw()}));
- if(done)btn('btn','Nouvel examen',side,intro);
- else{let sure=false;const f=btn('btn','Terminer',side,()=>{const n=ex.filter(i=>i.a===null).length;if(n&&!sure){sure=true;f.textContent='Confirmer ('+n+' sans réponse)'}else finish()})}
-}
-view('accueil');quiz(Object.values(Q)[0]);$('sel').selectedIndex=0;intro();
-</script>
-</body>
-</html>
+const PT=[['HTTP',80,'TCP'],['HTTPS',443,'TCP'],['DNS',53,'les deux'],['FTP (contrôle)',21,'TCP'],['SSH',22,'TCP'],['SMTP',25,'TCP'],['POP3',110,'TCP'],['IMAP',143,'TCP'],['LDAP',389,'les deux'],['LDAPS',636,'TCP'],['Kerberos',88,'les deux'],['NTP',123,'UDP'],['SNMP polling',161,'UDP'],['SNMP trap',162,'UDP'],['SMB',445,'TCP'],['RDP',3389,'les deux'],['TFTP',69,'UDP'],['PostgreSQL',5432,'TCP'],['NFS',2049,'les deux'],['FTP (données)',20,'TCP'],['SMTP (soumission)',587,'TCP'],['IMAPS',993,'TCP']];
+let six=[];
+function ports(){six=[...PT].sort(()=>Math.random()-.5).slice(0,6);$('#pres').textContent='';
+$('#ports').innerHTML=six.map(p=>`<tr><td>${p[0]}</td><td><input inputmode="numeric" aria-label="Port de ${p[0]}"></td><td><input aria-label="Transport de ${p[0]}"></td></tr>`).join('')}
+$('#chk').onclick=()=>{let n=0;$$('#ports tr').forEach((r,i)=>{const[a,b]=r.querySelectorAll('input'),p=six[i],x=a.value.trim()==p[1],v=b.value.toLowerCase().replace(/[^a-z]/g,''),y=p[2]=='les deux'?['lesdeux','tcpudp','udptcp'].includes(v):v==p[2].toLowerCase();
+a.className=x?'ok':'ko';b.className=y?'ok':'ko';a.title=p[1];b.title=p[2];n+=x+y});
+$('#pres').textContent=`${n} / 12. Réponses : ${six.map(p=>p[0]+' '+p[1]+' '+p[2]).join(' ; ')}`};
+$('#newp').onclick=ports;
+const AC='LAN=Local Area Network|WAN=Wide Area Network|ISL=Inter-Site Link|PDC=Primary Domain Controller|GPO=Group Policy Object|IaaS=Infrastructure as a Service|PaaS=Platform as a Service|SaaS=Software as a Service|PXE=Preboot Execution Environment|MIB=Management Information Base|OID=Object Identifier|FQDN=Fully Qualified Domain Name|FSMO=Flexible Single Master Operations|SAN=Storage Area Network|NAS=Network Attached Storage|OU=Organizational Unit|CVE=Common Vulnerabilities and Exposures|CVSS=Common Vulnerability Scoring System|RTO=Recovery Time Objective|RPO=Recovery Point Objective|VLSM=Variable Length Subnet Mask|CIDR=Classless Inter-Domain Routing|IPAM=IP Address Management|MFA=Multi-Factor Authentication|SIEM=Security Information and Event Management|PKI=Public Key Infrastructure|DMZ=Demilitarized Zone|NMS=Network Management System'.split('|').map(x=>x.split('='));
+let k=0;function acro(){k=(k+1+Math.floor(Math.random()*(AC.length-1)))%AC.length;$('#ac').textContent=AC[k][0];$('#acd').textContent=''}
+$('#show').onclick=()=>$('#acd').textContent=AC[k][1];$('#nexta').onclick=acro;
+render('old');net();ports();acro();
+</script></body></html>
