@@ -85,6 +85,10 @@ main { margin-left:230px; min-height:100vh; }
 .day-actions button { width:100%; padding:8px; border:1px solid var(--border); background:white; border-radius:8px; }
 .course-grid,.binder-grid,.quiz-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
 .binder-grid { display:block; }
+.available-quizzes { margin-bottom:20px; }
+.created-quizzes-title { font-size:18px; margin:0 0 16px; }
+.quiz-link { display:inline-block; margin-top:14px; background:var(--primary); color:white; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:700; text-decoration:none; }
+.quiz-link:hover { background:var(--primary-dark); }
 .binder-tabs { display:flex; gap:8px; overflow-x:auto; padding-bottom:14px; }
 .binder-tab { border:1px solid var(--border); background:white; color:var(--ink); border-radius:8px 8px 4px 4px; padding:9px 12px; white-space:nowrap; }
 .binder-tab.active { background:var(--primary); border-color:var(--primary); color:white; }
