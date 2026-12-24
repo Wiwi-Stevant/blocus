@@ -4,7 +4,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const SUPABASE_URL = "https://wmfozmngrsloobyemmjc.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_X5dYhk1iRHqs9cgz78zp_A_HIp7wctS";
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-const STATE_ROW_ID = 1;
 const STORAGE_BUCKET = "blocus-files";
 
 const STORAGE_KEY = 'blocus-state-v1';
@@ -27,31 +26,30 @@ let appBootstrapped=false;
 let saveTimer=null;
 let applyingRemoteState=false;
 let realtimeChannel=null;
+let currentUser=null;
 
 async function connectCloud() {
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) throw sessionError;
-  if (!sessionData.session) {
-    const { error } = await supabase.auth.signInAnonymously();
-    if (error) throw error;
-  }
+  if (!sessionData.session) throw new Error("Connexion requise.");
+  currentUser=sessionData.session.user;
 
   const { data, error } = await supabase
-    .from("app_state")
+    .from("user_app_state")
     .select("payload")
-    .eq("id", STATE_ROW_ID)
+    .eq("user_id", currentUser.id)
     .maybeSingle();
   if (error) throw error;
 
   if (data?.payload) {
     state = normalizeLoadedState(data.payload);
   } else {
-    const { error: insertError } = await supabase.from("app_state").insert({ id: STATE_ROW_ID, payload: sanitizeForCloud(state) });
-    if (insertError && insertError.code !== "23505") throw insertError;
+    const { error: insertError } = await supabase.from("user_app_state").insert({ user_id: currentUser.id, payload: sanitizeForCloud(state) });
+    if (insertError) throw insertError;
   }
 
-  realtimeChannel = supabase.channel("blocus-shared-state")
-    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "app_state", filter: `id=eq.${STATE_ROW_ID}` }, payload => {
+  realtimeChannel = supabase.channel(`blocus-user-${currentUser.id}`)
+    .on("postgres_changes", { event: "*", schema: "public", table: "user_app_state", filter: `user_id=eq.${currentUser.id}` }, payload => {
       if (applyingRemoteState || !payload.new?.payload) return;
       state = normalizeLoadedState(payload.new.payload);
       persistLocalState();
@@ -133,9 +131,10 @@ function saveState() {
   if (applyingRemoteState) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
+    if(!currentUser) return;
     try {
-      const { error } = await supabase.from("app_state").upsert({
-        id: STATE_ROW_ID,
+      const { error } = await supabase.from("user_app_state").upsert({
+        user_id: currentUser.id,
         payload: sanitizeForCloud(state),
         updated_at: new Date().toISOString()
       });
@@ -588,7 +587,8 @@ document.getElementById('add-synthesis').onclick=()=>openModal('Ajouter une synt
     const synthesis={id:uid('synth'),title:data.get('title'),course:data.get('course'),notes:data.get('notes'),filename:file?.name||null,fileId:id,fileType:file?.type||'',storagePath:null,link:link||null};
     if(file){
       const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-      const storagePath=`syntheses/${synthesis.id}/${safeName}`;
+      if(!currentUser){alert('Connecte-toi pour téléverser un fichier.');return;}
+      const storagePath=`${currentUser.id}/syntheses/${synthesis.id}/${safeName}`;
       const { error } = await supabase.storage.from(STORAGE_BUCKET).upload(storagePath,file,{upsert:true,contentType:file.type||"application/octet-stream"});
       if(error){alert(`Impossible d'envoyer le fichier : ${error.message}`);return;}
       synthesis.storagePath=storagePath;
@@ -877,11 +877,106 @@ document.getElementById('notify-toggle').onclick=async()=>{
   const permission=await Notification.requestPermission();
   if(permission==='granted') new Notification('Blocus',{body:'Les rappels sont activés pour cette session.'});
 };
-document.getElementById('export-state').onclick=()=>downloadJson('blocus-sauvegarde.json',sanitizeForCloud(state));
+const authDialog=document.getElementById('auth-dialog');
+let authCreateMode=false;
+function setAuthMessage(message,isError=false){const el=document.getElementById('auth-message');el.textContent=message||'';el.style.color=isError?'var(--danger)': 'var(--muted)';}
+function openAuthDialog(){
+  authDialog.showModal();
+  setAuthMessage('');
+  if(currentUser) document.getElementById('auth-fields').innerHTML=`<p>Connecté avec <strong>${escapeHtml(currentUser.email||currentUser.id)}</strong></p><button type="button" id="auth-signout" class="primary">Se déconnecter</button>`;
+  else document.getElementById('auth-fields').innerHTML=`<label>Adresse e-mail<input id="auth-email" type="email" autocomplete="email" required></label><label>Mot de passe<input id="auth-password" type="password" autocomplete="current-password" minlength="6" required></label>`;
+  document.getElementById('auth-signout')?.addEventListener('click',async()=>{await supabase.auth.signOut();currentUser=null;authDialog.close();location.reload();});
+}
+document.getElementById('account-button').onclick=openAuthDialog;
+document.getElementById('auth-close').onclick=()=>authDialog.close();
+document.getElementById('auth-mode').onclick=()=>{
+  authCreateMode=!authCreateMode;
+  document.getElementById('auth-title').textContent=authCreateMode?'Créer un compte':'Connexion';
+  document.getElementById('auth-submit').textContent=authCreateMode?'Créer mon compte':'Se connecter';
+  document.getElementById('auth-mode').textContent=authCreateMode?'Retour à la connexion':'Créer un compte';
+};
+document.getElementById('auth-form').addEventListener('submit',async event=>{
+  event.preventEvent?.();
+  event.preventDefault();
+  if(currentUser)return;
+  const email=document.getElementById('auth-email')?.value.trim();
+  const password=document.getElementById('auth-password')?.value;
+  if(!email||!password)return;
+  setAuthMessage('Connexion en cours…');
+  const result=authCreateMode
+    ? await supabase.auth.signUp({email,password})
+    : await supabase.auth.signInWithPassword({email,password});
+  if(result.error){setAuthMessage(result.error.message,true);return;}
+  if(authCreateMode && result.data.session===null){setAuthMessage('Compte créé. Vérifie ton e-mail pour confirmer l’inscription.',false);return;}
+  authDialog.close();
+  location.reload();
+});
+document.getElementById('auth-reset').onclick=async()=>{
+  const email=document.getElementById('auth-email')?.value.trim();
+  if(!email){setAuthMessage('Saisis ton adresse e-mail puis recommence.',true);return;}
+  const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.href});
+  setAuthMessage(error?error.message:( 'E-mail de réinitialisation envoyé.'),Boolean(error));
+};
+supabase.auth.onAuthStateChange((event,user)=>{
+  currentUser=user;
+  const button=document.getElementById('account-button');
+  if(button) button.textContent=user?(user.email||'Compte'):'Compte';
+});
+
+document.getElementById('export-state').onclick=()=>{
+  openModal('Exporter une sélection',`
+    <label><input type="checkbox" name="export_exams" checked> Examens et tâches</label>
+    <label><input type="checkbox" name="export_revisions" checked> Calendrier des révisions</label>
+    <label><input type="checkbox" name="export_activities" checked> Activités et disponibilités</label>
+    <label><input type="checkbox" name="export_syntheses" checked> Synthèses</label>
+    <label><input type="checkbox" name="export_quizzes" checked> Quiz créés</label>
+    <label><input type="checkbox" name="export_results" checked> Résultats, favoris et erreurs</label>
+    <label><input type="checkbox" name="export_timer" checked> Chrono et historique</label>`,
+  data=>{
+    const selected={
+      format:'blocus-share',
+      version:1,
+      title:'Partage Blocus',
+      createdAt:new Date().toISOString()
+    };
+    if(data.has('export_exams'))selected.exams=state.exams;
+    if(data.has('export_revisions'))selected.revisions=state.revisions;
+    if(data.has('export_activities')){
+      selected.activities=state.activities;
+      selected.availability=state.availability;
+    }
+    if(data.has('export_syntheses'))selected.syntheses=state.syntheses.map(item=>({...item,storagePath:null}));
+    if(data.has('export_quizzes'))selected.quizzes=state.quizzes;
+    if(data.has('export_results')){
+      selected.quizAttempts=state.quizAttempts;
+      selected.quizMistakes=state.quizMistakes;
+      selected.favoriteQuizzes=state.favoriteQuizzes;
+    }
+    if(data.has('export_timer')){
+      selected.timerSessions=state.timerSessions;
+    }
+    downloadJson('blocus-partage-selection.json',sanitizeForCloud(selected));
+  });
+};
 document.getElementById('import-state').onclick=()=>document.getElementById('state-import-file').click();
 document.getElementById('state-import-file').onchange=async event=>{
   const file=event.target.files[0];if(!file)return;
-  try{state=normalizeLoadedState(JSON.parse(await file.text()));saveState();applyTheme(state.theme||'light');renderAll();alert('Sauvegarde restaurée.');}
+  try{
+    const payload=JSON.parse(await file.text());
+    if(payload.format==='blocus-share'){
+      if(Array.isArray(payload.exams)) state.exams=[...state.exams,...payload.exams];
+      if(payload.revisions) state.revisions={...state.revisions,...payload.revisions};
+      if(payload.activities) state.activities={...state.activities,...payload.activities};
+      if(payload.availability) state.availability={...state.availability,...payload.availability};
+      if(Array.isArray(payload.syntheses)) state.syntheses=[...state.syntheses,...payload.syntheses];
+      if(Array.isArray(payload.quizzes)) state.quizzes=[...state.quizzes,...payload.quizzes];
+      if(Array.isArray(payload.quizAttempts)) state.quizAttempts=[...(state.quizAttempts||[]),...payload.quizAttempts];
+      if(payload.quizMistakes) state.quizMistakes={...(state.quizMistakes||{}),...payload.quizMistakes};
+      if(Array.isArray(payload.favoriteQuizzes)) state.favoriteQuizzes=[...(state.favoriteQuizzes||[]),...payload.favoriteQuizzes];
+      if(Array.isArray(payload.timerSessions)) state.timerSessions=[...(state.timerSessions||[]),...payload.timerSessions];
+    }else state=normalizeLoadedState(payload);
+    saveState();applyTheme(state.theme||'light');renderAll();alert(payload.format==='blocus-share'?'Sélection importée.':'Sauvegarde restaurée.');
+  }
   catch(error){alert(`Fichier invalide : ${error.message}`);}
   event.target.value='';
 };
@@ -930,19 +1025,18 @@ initializeTimer();
 
 async function bootstrap() {
   try {
-    if (SUPABASE_URL.includes("TON-PROJET") || SUPABASE_ANON_KEY.includes("COLLE-ICI")) {
-      throw new Error("Configure SUPABASE_URL et SUPABASE_ANON_KEY dans app.js.");
-    }
+    const {data:{session}}=await supabase.auth.getSession();
+    if(!session){renderAll();initializeTimer();updateTimer();openAuthDialog();appBootstrapped=true;return;}
     await connectCloud();
     renderAll();
     initializeTimer();
     updateTimer();
     appBootstrapped=true;
   } catch (error) {
-    console.error("Connexion Supabase impossible", error);
-    document.body.insertAdjacentHTML("afterbegin", `<div style="padding:12px;background:#fee2e2;color:#991b1b;text-align:center">Connexion à Supabase impossible : ${escapeHtml(error.message)}. Vérifie la configuration et les politiques SQL.</div>`);
-    // Mode local de secours pour ne pas rendre l'application inutilisable.
-    renderAll(); initializeTimer(); updateTimer(); appBootstrapped=true;
+    console.error("Chargement du compte impossible", error);
+    renderAll(); initializeTimer(); updateTimer();
+    document.body.insertAdjacentHTML("afterbegin", `<div style="padding:12px;background:#fee2e2;color:#991b1b;text-align:center">Impossible de charger le compte : ${escapeHtml(error.message)}.</div>`);
+    openAuthDialog(); appBootstrapped=true;
   }
 }
 

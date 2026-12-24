@@ -1,61 +1,96 @@
-# Migration de Blocus vers Supabase
+# MVP comptes Blocus avec Supabase
 
-## Ce qui change
+## 1. Activer l'authentification
 
-- L'état Blocus (examens, disponibilités, activités, révisions, synthèses et quiz) reste dans un objet JSONB unique dans PostgreSQL. Cela permet de conserver la structure que le JavaScript utilise déjà et limite les modifications fonctionnelles.
-- Les fichiers sont stockés séparément dans le bucket privé `blocus-files`.
-- Les visiteurs se connectent automatiquement avec Supabase Auth en mode utilisateur anonyme. Ils voient et modifient tous le même état partagé.
-- Une copie locale IndexedDB/localStorage est conservée comme secours, mais la source partagée est Supabase.
+Dans Supabase Dashboard :
 
-## Étape 1 — Créer Supabase
+1. Authentication > Providers : active Email.
+2. Désactive les inscriptions anonyme si elles ne sont pas utilisées.
+3. Authentication > URL Configuration : ajoute l'URL locale ou publique du site dans les URL autorisées.
+4. Pour la réinitialisation du mot de passe, configure un Site URL et une URL de redirection vers `blocus/index.html`.
+5. Active la confirmation e-mail si tu veux une inscription vérifiée. En développement local, tu peux la désactiver temporairement pour tester plus vite.
 
-1. Crée un projet sur https://supabase.com/dashboard.
-2. Dans Authentication > Sign In / Providers, active **Anonymous Sign-Ins**.
-3. Dans Project Settings > API, copie l'URL du projet et la clé publishable (ou l'ancienne clé `anon` publique).
-4. Dans le SQL Editor, exécute `schema.sql`.
-5. Dans Database > Replication / Publications, vérifie que `public.app_state` est inclus dans `supabase_realtime` si l'instruction de publication SQL a signalé qu'il y était déjà.
+## 2. Créer les tables
 
-## Étape 2 — Configurer le site
+Ouvre SQL Editor et exécute `schema.sql`.
 
-Dans `blocus/app.js`, remplace :
+Cette migration crée :
 
-- `https://TON-PROJET.supabase.co` par l'URL de ton projet ;
-- `COLLE-ICI-LA-CLE-PUBLISHABLE-OU-ANON` par la clé publique publishable/anon.
+- `profiles`, lié à `auth.users` ;
+- `user_app_state`, une ligne JSONB privée par utilisateur ;
+- les politiques RLS correspondantes ;
+- les politiques Storage privées par dossier utilisateur ;
+- la publication Realtime de `user_app_state`.
 
-Cette clé publique est prévue pour le navigateur avec les politiques RLS. **Ne colle jamais la clé `service_role` dans `app.js`, dans Git ou dans le site.**
+## 3. Vérifier la configuration du frontend
 
-## Étape 3 — Importer les anciennes données
+`blocus/app.js` contient déjà l'URL et la clé publique du projet. Ne remplace jamais ces paramètres par la clé `service_role`.
 
-Le script d'import utilise la clé `service_role` uniquement sur ton PC, jamais dans le navigateur.
+Dans Authentication > API, vérifie que ces valeurs correspondent au projet utilisé.
 
-Prérequis : Node.js récent et npm.
+## 4. Tester
 
-```bash
-cd migration
-npm init -y
-npm install @supabase/supabase-js
-export SUPABASE_URL='https://TON-PROJET.supabase.co'
-export SUPABASE_SERVICE_ROLE_KEY='TA_CLE_SERVICE_ROLE'
-node import-firebase.mjs ../blocus-c15ff-default-rtdb-state-export.json
+1. Déploie le dossier sur HTTPS (ou utilise localhost).
+2. Ouvre `blocus/index.html`.
+3. Clique sur Compte.
+4. Crée un compte, confirme l'e-mail si nécessaire, puis reconnecte-toi.
+5. Modifie un examen ou crée un quiz.
+6. Ouvre le site dans une navigation privée avec un autre compte : les données ne doivent pas être visibles.
+7. Dans Supabase, vérifie que `user_app_state` contient une ligne par utilisateur et que les politiques RLS bloquent les autres utilisateurs.
+
+## 5. Migrer les anciennes données locales
+
+La première ouverture avec un compte ne migre pas automatiquement les données locales vers Supabase. C'est volontaire : une migration automatique pourrait écraser des données.
+
+Pour migrer :
+
+1. Sauvegarde les données locales depuis un ancien navigateur avec le bouton Sauvegarder.
+2. Connecte-toi au nouveau compte.
+3. Utilise Restaurer pour importer la sauvegarde.
+4. Vérifie puis laisse la synchronisation enregistrer le JSON dans `user_app_state`.
+
+Les anciens états `app_state` partagés ne doivent pas être utilisés comme source d'un nouveau compte sans avoir vérifié qu'ils ne contiennent pas de données privées.
+
+## 6. Export sélectif
+
+Le bouton Sauvegarder ouvre une sélection d'éléments à exporter.
+
+Format actuel :
+
+```json
+{
+  "format": "blocus-share",
+  "version": 1,
+  "title": "Partage Blocus",
+  "createdAt": "...",
+  "exams": [],
+  "quizzes": []
+}
 ```
 
-Conserve l'export Firebase original. Le script transfère les documents Base64 du JSON vers Storage, remplace ces contenus par `storagePath`, puis importe l'état commun dans `app_state`.
+Restaurer importe ce format en ajoutant les éléments sélectionnés à l'état du compte.
 
-Le JSON fourni contient 29 synthèses. 28 ont un contenu `fileData` transférable. Une synthèse (« Questions d'examen Gestion des données II.pdf ») possède un `fileId` et un nom, mais pas de `fileData` dans cet export : le fichier ne peut pas être reconstitué à partir de ce JSON seul. Il faudra le récupérer depuis l'appareil qui l'a encore dans IndexedDB, ou le re-téléverser.
+Les fichiers Storage ne sont pas inclus dans ce format. Les synthèses contenant un fichier seront donc exportées sans chemin privé; réexporter ou ajouter le fichier directement est nécessaire pour partager ce fichier.
 
-Le script écrit `import-report.json`. En cas d'échec d'un transfert de fichier, il arrête avant l'import de l'état SQL et indique les erreurs dans le rapport.
+## 7. Storage
 
-## Étape 4 — Déployer et vérifier
+Les nouveaux téléversements doivent commencer par `<user_id>/...`.
+Les anciennes synthèses utilisant `syntheses/<id>/...` ne correspondent pas aux nouvelles politiques RLS et peuvent devenir illisibles. Elles devront être migrées ou re-téléversées.
 
-1. Déploie le dossier du site sur ton hébergeur statique (ou ton serveur).
-2. Ouvre le site dans deux navigateurs/appareils différents.
-3. Ajoute une modification de test dans l'un et vérifie qu'elle apparaît dans l'autre.
-4. Ajoute, ouvre et télécharge un PDF de test.
-5. Vérifie le tableau de bord Supabase (Database et Storage) avant de considérer la migration terminée.
+## 8. Ce que je ne peux pas faire depuis ce dépôt
 
-## Limites et sécurité à connaître
+- Cliquer sur Supabase Dashboard à ta place.
+- Créer/configurer ton projet ou tes fournisseurs d'identité.
+- Activer ou désactiver la confirmation e-mail.
+- Ajouter un domaine DNS/HTTPS ou déployer l'hébergeur.
+- Tester les politiques RLS avec des comptes réels.
 
-- Les utilisateurs anonymes partagent volontairement les mêmes données et peuvent les modifier. Le mode anonyme évite un écran de connexion, mais ne constitue pas un contrôle d'accès privé : toute personne qui connaît l'adresse du site peut créer une session anonyme et modifier les données. Pour un groupe fermé, il faudra ajouter une authentification ou une protection supplémentaire.
-- Le bucket est privé ; les téléchargements passent par la session Supabase.
-- La sauvegarde en ligne est différée de 350 ms après une modification. Évite les modifications simultanées du même élément depuis plusieurs appareils : le modèle actuel synchronise l'état global et n'est pas un système collaboratif avec fusion champ par champ.
-- Vérifie les quotas et conditions actuels de Supabase dans ton tableau de bord avant la mise en production.
+Après avoir exécuté `schema.sql`, si une requête indique que `user_app_state` n'existe pas ou que RLS bloque une opération, vérifie que l'exécution SQL a terminé sans erreur et que l'utilisateur est bien authentifié.
+
+## Sécurité
+
+- Ne jamais placer la clé `service_role` dans `app.js` ou Git.
+- Garde les HTML importés hors du contexte actif ou utilise une iframe sandbox d'origine isolée.
+- Les URLs externes doivent rester `http/https` et être ouvertes avec `noopener,noreferrer`.
+- Ajoute une CSP adaptée avant mise en production.
+- Les politiques RLS doivent être testées avec au moins deux comptes.

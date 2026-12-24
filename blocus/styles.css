@@ -225,6 +225,10 @@ textarea { min-height:80px; resize:vertical; }
 .muted { color:var(--muted); font-size:13px; }
 dialog { border:0; border-radius:14px; width:min(520px,calc(100% - 30px)); padding:0; box-shadow:0 20px 60px #0003; }
 dialog::backdrop { background:#11182780; }
+#auth-form { padding:20px;display:grid;gap:12px; }
+.auth-actions { display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end; }
+.auth-actions button { border:1px solid var(--border);background:white;color:var(--ink);border-radius:8px;padding:9px 12px; }
+.auth-actions .primary { background:var(--primary);color:white;border-color:var(--primary); }
 #modal-form { padding:20px; }
 .modal-head { display:flex; justify-content:space-between; align-items:center; }
 .modal-head h2 { margin:0 0 15px; }

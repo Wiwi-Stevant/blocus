@@ -31,6 +31,7 @@
       <div class="topbar-actions">
         <div id="today" class="today"></div>
         <div class="backup-actions">
+          <button type="button" id="account-button">Compte</button>
           <button type="button" id="theme-toggle">Thème sombre</button>
           <button type="button" id="notify-toggle">Rappels</button>
           <button type="button" id="export-state">Sauvegarder</button>
@@ -221,6 +222,21 @@
       </article>
     </section>
   </main>
+  <dialog id="auth-dialog">
+    <form id="auth-form">
+      <div class="modal-head"><h2 id="auth-title">Connexion</h2><button type="button" class="icon-btn" id="auth-close">×</button></div>
+      <div id="auth-fields">
+        <label>Adresse e-mail<input id="auth-email" type="email" autocomplete="email" required></label>
+        <label>Mot de passe<input id="auth-password" type="password" autocomplete="current-password" minlength="6" required></label>
+      </div>
+      <p id="auth-message" class="muted" role="status"></p>
+      <div class="auth-actions">
+        <button class="primary" type="submit" id="auth-submit">Se connecter</button>
+        <button type="button" id="auth-mode">Créer un compte</button>
+        <button type="button" id="auth-reset">Mot de passe oublié</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="modal">
     <form id="modal-form" method="dialog">
