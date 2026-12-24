@@ -640,12 +640,30 @@ function renderQuizzes() {
       const attempts=(state.quizAttempts||[]).filter(a=>a.quizId===q.id);
       const best=attempts.length?Math.max(...attempts.map(a=>a.percent)):0;
       const favorite=(state.favoriteQuizzes||[]).includes(q.id);
-      const mistakeCount=q.questions.filter(question=>(state.quizMistakes||{})[question.prompt]>0).length;
-      return `<article class="quiz-card"><h3>${escapeHtml(q.title)}</h3><div class="course-meta">${escapeHtml(q.course)} · ${q.questions.length} question(s) · meilleur ${best}%${mistakeCount?` · ${mistakeCount} erreur(s) à revoir`:''}</div>
+      const questions=Array.isArray(q.questions)?q.questions:[];
+      const mistakeCount=questions.filter(question=>(state.quizMistakes||{})[question.prompt]>0).length;
+      if(q.kind==='external'){
+        return `<article class="quiz-card"><h3>${escapeHtml(q.title)}</h3><div class="course-meta">${escapeHtml(q.course)} · ${q.htmlContent?'HTML importé':'Site importé'}</div>
+        <div class="card-actions"><button data-open-import="${q.id}">Ouvrir</button><button data-favorite="${q.id}">${favorite?'★ Favori':'☆ Favori'}</button><button data-delete-quiz="${q.id}">Supprimer</button></div></article>`;
+      }
+      return `<article class="quiz-card"><h3>${escapeHtml(q.title)}</h3><div class="course-meta">${escapeHtml(q.course)} · ${questions.length} question(s) · meilleur ${best}%${mistakeCount?` · ${mistakeCount} erreur(s) à revoir`:''}</div>
       <div class="card-actions"><button data-play="${q.id}" data-mode="normal">S'entraîner</button><button data-play="${q.id}" data-mode="random">Aléatoire</button>${mistakeCount?`<button data-play="${q.id}" data-mode="errors">Erreurs</button>`:''}<button data-favorite="${q.id}">${favorite?'★ Favori':'☆ Favori'}</button><button data-delete-quiz="${q.id}">Supprimer</button></div></article>`;
     }).join('')}</div></section>`).join('')
     : state.quizzes.length && filter!=='all' ? '<p class="empty">Aucun quiz créé pour ce cours.</p>' : '<p class="empty">Aucun quiz créé.</p>';
   document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playQuiz(b.dataset.play,b.dataset.mode||'normal'));
+  document.querySelectorAll('[data-open-import]').forEach(b=>b.onclick=()=>{
+    const quiz=state.quizzes.find(item=>item.id===b.dataset.openImport);
+    if(!quiz)return;
+    if(quiz.externalUrl){
+      const url=safeExternalUrl(quiz.externalUrl);
+      if(url)window.open(url,'_blank','noopener,noreferrer');
+    }else if(quiz.htmlContent){
+      const url=URL.createObjectURL(new Blob([quiz.htmlContent],{type:'text/html'}));
+      const opened=window.open(url,'_blank');
+      if(opened)setTimeout(()=>URL.revokeObjectURL(url),60000);
+      else{URL.revokeObjectURL(url);alert('Autorise les fenêtres popup pour ouvrir le fichier HTML.');}
+    }
+  });
   document.querySelectorAll('[data-favorite]').forEach(b=>b.onclick=()=>{
     const id=b.dataset.favorite;
     state.favoriteQuizzes=(state.favoriteQuizzes||[]);
@@ -711,11 +729,33 @@ function persistTimerRuntime() {
 function notifyTimer(title,body) {
   if('Notification' in window && Notification.permission==='granted') new Notification(title,{body});
 }
+let timerAudioContext=null;
+function playTimerEndSound() {
+  try {
+    timerAudioContext ||= new (window.AudioContext||window.webkitAudioContext)();
+    const now=timerAudioContext.currentTime;
+    [0,.18,.36].forEach((offset,index)=>{
+      const oscillator=timerAudioContext.createOscillator();
+      const gain=timerAudioContext.createGain();
+      oscillator.type='sine';
+      oscillator.frequency.value=[660,880,660][index];
+      gain.gain.setValueAtTime(0.0001,now+offset);
+      gain.gain.exponentialRampToValueAtTime(.18,now+offset+.015);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+offset+.14);
+      oscillator.connect(gain).connect(timerAudioContext.destination);
+      oscillator.start(now+offset);
+      oscillator.stop(now+offset+.15);
+    });
+  } catch (error) {
+    console.warn('Impossible de lire le son du chrono',error);
+  }
+}
 function finishTimerPhase() {
   timerRemaining=0;
   timerRunning=false;
   timerEndAt=null;
   timerPhaseComplete=timerMode==='Travail'?'work':'break';
+  playTimerEndSound();
   if(timerPhaseComplete==='work'){
     const courseId=document.getElementById('timer-course')?.value;
     const exam=state.exams.find(item=>item.id===courseId);
@@ -741,7 +781,6 @@ function updateTimer(){
   document.getElementById('timer-display').textContent=formatTimer(timerRemaining);
   document.getElementById('timer-progress-bar').style.width=`${timerInitial?((timerInitial-timerRemaining)/timerInitial*100):0}%`;
   document.getElementById('timer-mode').textContent=`${timerMode==='Travail'||timerMode==='Pause'?`${timerMode}${timerMode==='Travail'?` · cycle ${timerCycle}/${timerCycles}`:''}`:timerMode}`;
-  document.title=`${timerMode==='Travail'?'●':'○'} ${document.getElementById('timer-display').textContent} — Blocus`;
   const timerPanel=document.querySelector('.timer-panel');
   const completion=document.getElementById('timer-completion');
   timerPanel.classList.toggle('timer-complete',Boolean(timerPhaseComplete));
@@ -850,11 +889,40 @@ document.getElementById('export-quizzes').onclick=()=>downloadJson('mes-quiz-blo
 document.getElementById('import-quizzes').onclick=()=>document.getElementById('quiz-import-file').click();
 document.getElementById('quiz-import-file').onchange=async event=>{
   const file=event.target.files[0];if(!file)return;
+  const name=(file.name||'').toLowerCase();
+  if(name.endsWith('.html')||name.endsWith('.htm')){
+    try{
+      const html=await file.text();
+      const parsed=new DOMParser().parseFromString(html,'text/html');
+      const inferredTitle=(parsed.querySelector('title')?.textContent||file.name.replace(/\.html?$/i,'')).trim();
+      openModal('Importer un fichier HTML',`
+        <label>Titre<input name="title" value="${escapeAttr(inferredTitle)}" required></label>
+        <label>Cours<select name="course">${state.exams.map(e=>`<option>${escapeHtml(e.name)}</option>`).join('')}</select></label>
+        <p class="muted">Le fichier sera enregistré dans Blocus et ouvert depuis la carte du quiz.</p>`,
+      data=>{
+        state.quizzes.push({id:uid('quiz'),title:data.get('title'),course:data.get('course'),kind:'external',htmlContent:html,htmlFilename:file.name,questions:[]});
+        saveState();renderQuizzes();
+      });
+    }catch(error){alert(`Impossible de lire le HTML : ${error.message}`);}
+    event.target.value='';return;
+  }
   try{
     const payload=JSON.parse(await file.text());if(!Array.isArray(payload.quizzes))throw new Error('Format attendu : { "quizzes": [...] }');
     state.quizzes=[...state.quizzes,...payload.quizzes];saveState();renderQuizzes();
   }catch(error){alert(`Import impossible : ${error.message}`);}
   event.target.value='';
+};
+document.getElementById('import-quiz-link').onclick=()=>{
+  openModal('Importer un quiz depuis un lien',`
+    <label>Titre<input name="title" required></label>
+    <label>Lien (http ou https)<input name="url" type="url" required placeholder="https://..."></label>
+    <label>Cours<select name="course">${state.exams.map(e=>`<option>${escapeHtml(e.name)}</option>`).join('')}</select></label>`,
+  data=>{
+    const url=safeExternalUrl(data.get('url'));
+    if(!url){alert('Veuillez saisir une URL http:// ou https:// valide.');return;}
+    state.quizzes.push({id:uid('quiz'),title:data.get('title'),course:data.get('course'),kind:'external',externalUrl:url,questions:[]});
+    saveState();renderQuizzes();
+  });
 };
 applyTheme(state.theme||'light');
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});

@@ -1,0 +1,38 @@
+{
+  "quizzes": [
+    {
+      "id": "quiz-test-import",
+      "title": "Quiz de test — Import",
+      "course": "Administration réseaux",
+      "questions": [
+        {
+          "prompt": "Quel protocole associe généralement un nom de domaine à une adresse IP ?",
+          "answer": "DNS",
+          "options": [
+            "DNS",
+            "DHCP",
+            "SMTP"
+          ]
+        },
+        {
+          "prompt": "Quel protocole distribue automatiquement des adresses IP ?",
+          "answer": "DHCP",
+          "options": [
+            "FTP",
+            "DHCP",
+            "SNMP"
+          ]
+        },
+        {
+          "prompt": "Quel port utilise HTTPS par défaut ?",
+          "answer": "443",
+          "options": [
+            "22",
+            "80",
+            "443"
+          ]
+        }
+      ]
+    }
+  ]
+}
