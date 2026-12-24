@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f172a">
   <title>Blocus — Planificateur d'examens</title>
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -29,11 +30,24 @@
       </div>
       <div class="topbar-actions">
         <div id="today" class="today"></div>
+        <div class="backup-actions">
+          <button type="button" id="theme-toggle">Thème sombre</button>
+          <button type="button" id="notify-toggle">Rappels</button>
+          <button type="button" id="export-state">Sauvegarder</button>
+          <button type="button" id="import-state">Restaurer</button>
+          <input id="state-import-file" type="file" accept=".json,application/json" hidden>
+        </div>
       </div>
     </header>
 
     <section id="dashboard" class="view active">
       <div class="stats" id="stats"></div>
+      <article class="panel smart-plan" id="smart-plan">
+        <div class="learning-progress-head">
+          <div><p class="eyebrow">Plan intelligent</p><h2>Recommandations de révision</h2></div>
+        </div>
+        <div id="smart-plan-list"></div>
+      </article>
       <article class="panel learning-progress-panel">
         <div class="learning-progress-head">
           <div>
@@ -121,50 +135,65 @@
         <button class="primary" id="add-quiz">Créer un quiz</button>
       </div>
       <article class="panel available-quizzes">
-        <h2>Quiz disponibles depuis l'accueil</h2>
-        <div class="quiz-grid">
-          <article class="quiz-card">
+        <div class="quiz-course-toolbar">
+          <h2>Quiz disponibles depuis l'accueil</h2>
+          <label class="quiz-search" for="quiz-search">Rechercher<input id="quiz-search" type="search" placeholder="Titre ou cours"></label>
+        </div>
+        <div class="quiz-filter-tabs" role="tablist" aria-label="Filtrer les quiz par cours">
+          <button type="button" class="active" role="tab" aria-selected="true" data-quiz-filter="all">Tous les cours</button>
+          <button type="button" role="tab" aria-selected="false" data-quiz-filter="gdp">Gestion de projet</button>
+          <button type="button" role="tab" aria-selected="false" data-quiz-filter="signaux">Signaux</button>
+          <button type="button" role="tab" aria-selected="false" data-quiz-filter="securite">Sécurité</button>
+          <button type="button" role="tab" aria-selected="false" data-quiz-filter="admin">Administration réseaux</button>
+        </div>
+        <div id="available-quiz-courses" class="quiz-course-list">
+          <section class="quiz-course-group" data-course-group="gdp">
             <h3>Gestion de projet avancée</h3>
-            <a class="quiz-link" href="../cours/gdp.html">Ouvrir le quiz</a>
-          </article>
-          <article class="quiz-card">
-            <h3>Signeaux</h3>
-            <a class="quiz-link" href="../cours/signeaux.html">Ouvrir le quiz</a>
-          </article>
-          <article class="quiz-card">
-            <h3>Signeaux pratique</h3>
-            <a class="quiz-link" href="../cours/signeauxpratique.html">Ouvrir le quiz</a>
-          </article>
-          <article class="quiz-card">
+            <div class="quiz-grid">
+              <article class="quiz-card"><h3>Gestion de projet avancée</h3><a class="quiz-link" href="../cours/gdp.html">Ouvrir le quiz</a></article>
+            </div>
+          </section>
+          <section class="quiz-course-group" data-course-group="signaux">
+            <h3>Signaux</h3>
+            <div class="quiz-grid">
+              <article class="quiz-card"><h3>Signaux</h3><a class="quiz-link" href="../cours/signeaux.html">Ouvrir le quiz</a></article>
+              <article class="quiz-card"><h3>Signaux pratique</h3><a class="quiz-link" href="../cours/signeauxpratique.html">Ouvrir le quiz</a></article>
+            </div>
+          </section>
+          <section class="quiz-course-group" data-course-group="securite">
             <h3>Sécurité</h3>
-            <a class="quiz-link" href="../cours/quiz_cybersecurite.html">Ouvrir le quiz</a>
-          </article>
-          <article class="quiz-card">
-            <h3>Administration réseaux - théorie</h3>
-            <a class="quiz-link" href="../cours/quiz_admin_reseaux.html">Ouvrir le quiz</a>
-          </article>
-          <article class="quiz-card">
-            <h3>Administration réseaux - théorie 2</h3>
-            <a class="quiz-link" href="../cours/quiz_admin_reseaux2.html">Ouvrir le quiz</a>
-          </article>
-          <article class="quiz-card">
-            <h3>Administration réseaux - Greg</h3>
-            <a class="quiz-link" href="https://rely-monitor-peripherals-outdoors.trycloudflare.com/">Ouvrir le quiz</a>
-          </article>
-          <article class="quiz-card">
-            <h3>Administration réseaux - Eliott</h3>
-            <a class="quiz-link" href="https://admin-reseaux-revision.spiritedparrot3.chatgpt.site/">Ouvrir le quiz</a>
-          </article>
+            <div class="quiz-grid">
+              <article class="quiz-card"><h3>Sécurité</h3><a class="quiz-link" href="../cours/quiz_cybersecurite.html">Ouvrir le quiz</a></article>
+            </div>
+          </section>
+          <section class="quiz-course-group" data-course-group="admin">
+            <h3>Administration réseaux</h3>
+            <div class="quiz-grid">
+              <article class="quiz-card"><h3>Théorie</h3><a class="quiz-link" href="../cours/quiz_admin_reseaux.html">Ouvrir le quiz</a></article>
+              <article class="quiz-card"><h3>Théorie 2</h3><a class="quiz-link" href="../cours/quiz_admin_reseaux2.html">Ouvrir le quiz</a></article>
+              <article class="quiz-card"><h3>Greg</h3><a class="quiz-link" href="https://rely-monitor-peripherals-outdoors.trycloudflare.com/">Ouvrir le quiz</a></article>
+              <article class="quiz-card"><h3>Eliott</h3><a class="quiz-link" href="https://admin-reseaux-revision.spiritedparrot3.chatgpt.site/">Ouvrir le quiz</a></article>
+            </div>
+          </section>
         </div>
       </article>
       <h2 class="created-quizzes-title">Mes quiz</h2>
-      <div id="quiz-grid" class="quiz-grid"></div>
+      <div class="quiz-management-actions">
+        <button type="button" id="export-quizzes">Exporter mes quiz</button>
+        <button type="button" id="import-quizzes">Importer des quiz</button>
+        <input id="quiz-import-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <div id="quiz-grid" class="created-quiz-courses"></div>
     </section>
 
     <section id="focus" class="view">
       <div class="focus-layout">
         <article class="panel timer-panel">
           <p class="eyebrow">Séance de travail</p>
+          <label for="timer-course">Cours associé</label>
+          <select id="timer-course"></select>
+          <label for="timer-objective">Objectif de la séance</label>
+          <input id="timer-objective" type="text" placeholder="Ex. réviser les rôles Scrum">
           <div id="timer-mode" class="timer-mode">Travail</div>
           <div id="timer-display" class="timer-display">01:00:00</div>
           <div id="timer-completion" class="timer-completion" aria-live="polite"></div>
@@ -185,6 +214,10 @@
           <p id="timer-status" class="muted"></p>
         </article>
       </div>
+      <article class="panel timer-history-panel">
+        <h2>Historique des séances</h2>
+        <div id="timer-history"></div>
+      </article>
     </section>
   </main>
 

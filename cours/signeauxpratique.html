@@ -48,7 +48,17 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
 svg text{font-family:Literata,Georgia,serif;font-size:13px;fill:var(--mut)}
 svg .g{fill:var(--ink);font-weight:600}svg .r{fill:var(--red);font-weight:600}
 [hidden]{display:none!important}
-@media(max-width:600px){body{font-size:16px}.sl label{width:112px}}
+@media(max-width:600px){
+ body{font-size:16px}
+ .band{padding-left:12px;padding-right:12px}
+ .tabs{padding-inline:12px}
+ .sl{flex-wrap:wrap;gap:6px}
+ .sl label{width:112px}
+ .sl input[type=range]{min-width:120px}
+ .ker{grid-template-columns:repeat(3,minmax(40px,48px))}
+ table{display:block;overflow-x:auto;white-space:nowrap}
+ .fig{padding:10px}
+}
 </style>
 </head>
 <body>

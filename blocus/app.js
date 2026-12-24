@@ -18,7 +18,7 @@ const seedExams = [
   { id:'e7', name:'Gestion de données 2', date:'2027-01-18', type:'Examen', difficulty:1, workMinutes:400, completedMinutes:0 },
   { id:'e8', name:'Droit', date:'2027-01-19', type:'Examen', difficulty:1, workMinutes:400, completedMinutes:0 }
 ];
-const defaultState = { exams:seedExams, availability:{}, activities:{}, revisions:{}, syntheses:[], quizzes:[] };
+const defaultState = { exams:seedExams, availability:{}, activities:{}, revisions:{}, syntheses:[], quizzes:[], quizAttempts:[], quizMistakes:{}, favoriteQuizzes:[], theme:'light', timerSessions:[], timerRuntime:null };
 let state = loadState();
 let calendarCursor = new Date(2027,0,1);
 let selectedDate = null;
@@ -65,7 +65,7 @@ function renderAll() {
 }
 
 function normalizeLoadedState(stored) {
-  const loaded={...defaultState,...stored,exams:(stored.exams?.length?stored.exams:defaultState.exams).map(exam=>({
+  const loaded={...defaultState,...stored,quizAttempts:Array.isArray(stored.quizAttempts)?stored.quizAttempts:[],quizMistakes:stored.quizMistakes||{},favoriteQuizzes:Array.isArray(stored.favoriteQuizzes)?stored.favoriteQuizzes:[],timerSessions:Array.isArray(stored.timerSessions)?stored.timerSessions:[],exams:(stored.exams?.length?stored.exams:defaultState.exams).map(exam=>({
     ...exam,
     todos:Array.isArray(exam.todos)?exam.todos:[]
   }))};
@@ -276,6 +276,15 @@ function renderDashboard() {
   const sessions=Object.entries(state.revisions).flatMap(([date,items])=>items.map(r=>({...r,date}))).filter(r=>parseDate(r.date)>=today).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start)).slice(0,6);
   document.getElementById('upcoming-sessions').innerHTML=sessions.map(r=>`<div class="session-row"><div class="date-chip">${parseDate(r.date).getDate()}<small>${parseDate(r.date).toLocaleDateString('fr-BE',{month:'short'})}</small></div>
     <div><strong>${escapeHtml(r.courseName)}</strong><div class="remaining">${r.start} · ${minutesLabel(r.minutes)}</div></div></div>`).join('') || '<p class="empty">Aucune révision planifiée.</p>';
+  const recommendations=future.slice(0,4).sort((a,b)=>{
+    const da=(parseDate(a.date)-today)/86400000, db=(parseDate(b.date)-today)/86400000;
+    return (da/(Number(a.difficulty)||1))-(db/(Number(b.difficulty)||1));
+  });
+  document.getElementById('smart-plan-list').innerHTML=recommendations.map(exam=>{
+    const days=Math.max(1,Math.ceil((parseDate(exam.date)-today)/86400000));
+    const session=Math.max(25,Math.min(60,Math.round((Number(exam.difficulty)||1)*15)));
+    return `<div class="recommendation"><div><strong>${escapeHtml(exam.name)}</strong><div class="course-meta">${days} jour(s) restant(s) · difficulté ${exam.difficulty}/5</div></div><span>${session} min conseillé(es)</span></div>`;
+  }).join('') || '<p class="empty">Ajoute des examens pour obtenir des recommandations.</p>';
 }
 
 function renderCalendar() {
@@ -588,12 +597,74 @@ document.getElementById('add-synthesis').onclick=()=>openModal('Ajouter une synt
     saveState();renderBinder();renderDashboard();
   });
 
+function quizCourseKey(course) {
+  const normalized=(course||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(normalized.includes('gestion de projet')) return 'gdp';
+  if(normalized.includes('signaux')) return 'signaux';
+  if(normalized.includes('securite')) return 'securite';
+  if(normalized.includes('admin') || normalized.includes('reseau')) return 'admin';
+  return `course:${course||'Autres cours'}`;
+}
+
+const quizCourseNames={gdp:'Gestion de projet avancée',signaux:'Signaux',securite:'Sécurité',admin:'Administration réseaux'};
+
+function applyAvailableQuizFilter() {
+  const activeTab=document.querySelector('[data-quiz-filter].active');
+  const filter=activeTab?.dataset.quizFilter||'all';
+  const term=(document.getElementById('quiz-search')?.value||'').trim().toLocaleLowerCase('fr');
+  document.querySelectorAll('.quiz-course-group').forEach(group=>{
+    const courseMatches=filter==='all' || group.dataset.courseGroup===filter;
+    const textMatches=!term || `${group.textContent} ${group.dataset.courseGroup}`.toLocaleLowerCase('fr').includes(term);
+    group.hidden=!courseMatches || !textMatches;
+  });
+  renderQuizzes();
+}
+
 function renderQuizzes() {
-  document.getElementById('quiz-grid').innerHTML=state.quizzes.map(q=>`<article class="quiz-card"><h3>${escapeHtml(q.title)}</h3><div class="course-meta">${escapeHtml(q.course)} · ${q.questions.length} question(s)</div>
-    <div class="card-actions"><button data-play="${q.id}">S'entraîner</button><button data-delete-quiz="${q.id}">Supprimer</button></div></article>`).join('')||'<p class="empty">Aucun quiz créé.</p>';
-  document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playQuiz(b.dataset.play));
+  const activeTab=document.querySelector('[data-quiz-filter].active');
+  const filter=activeTab?.dataset.quizFilter||'all';
+  const term=(document.getElementById('quiz-search')?.value||'').trim().toLocaleLowerCase('fr');
+  const visibleQuizzes=state.quizzes.filter(q=>{
+    const courseMatches=filter==='all'||quizCourseKey(q.course)===filter;
+    const textMatches=!term || `${q.title} ${q.course}`.toLocaleLowerCase('fr').includes(term);
+    return courseMatches && textMatches;
+  });
+  const groups=new Map();
+  visibleQuizzes.forEach(q=>{
+    const key=quizCourseKey(q.course);
+    if(!groups.has(key)) groups.set(key,{name:quizCourseNames[key]||q.course||'Autres cours',quizzes:[]});
+    groups.get(key).quizzes.push(q);
+  });
+  document.getElementById('quiz-grid').innerHTML=groups.size
+    ? [...groups.entries()].map(([,group])=>`<section class="quiz-course-group"><h3>${escapeHtml(group.name)}</h3><div class="quiz-grid">${group.quizzes.map(q=>{
+      const attempts=(state.quizAttempts||[]).filter(a=>a.quizId===q.id);
+      const best=attempts.length?Math.max(...attempts.map(a=>a.percent)):0;
+      const favorite=(state.favoriteQuizzes||[]).includes(q.id);
+      const mistakeCount=q.questions.filter(question=>(state.quizMistakes||{})[question.prompt]>0).length;
+      return `<article class="quiz-card"><h3>${escapeHtml(q.title)}</h3><div class="course-meta">${escapeHtml(q.course)} · ${q.questions.length} question(s) · meilleur ${best}%${mistakeCount?` · ${mistakeCount} erreur(s) à revoir`:''}</div>
+      <div class="card-actions"><button data-play="${q.id}" data-mode="normal">S'entraîner</button><button data-play="${q.id}" data-mode="random">Aléatoire</button>${mistakeCount?`<button data-play="${q.id}" data-mode="errors">Erreurs</button>`:''}<button data-favorite="${q.id}">${favorite?'★ Favori':'☆ Favori'}</button><button data-delete-quiz="${q.id}">Supprimer</button></div></article>`;
+    }).join('')}</div></section>`).join('')
+    : state.quizzes.length && filter!=='all' ? '<p class="empty">Aucun quiz créé pour ce cours.</p>' : '<p class="empty">Aucun quiz créé.</p>';
+  document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playQuiz(b.dataset.play,b.dataset.mode||'normal'));
+  document.querySelectorAll('[data-favorite]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.favorite;
+    state.favoriteQuizzes=(state.favoriteQuizzes||[]);
+    state.favoriteQuizzes=state.favoriteQuizzes.includes(id)?state.favoriteQuizzes.filter(x=>x!==id):[...state.favoriteQuizzes,id];
+    saveState();renderQuizzes();
+  });
   document.querySelectorAll('[data-delete-quiz]').forEach(b=>b.onclick=()=>{state.quizzes=state.quizzes.filter(q=>q.id!==b.dataset.deleteQuiz);saveState();renderQuizzes();});
 }
+document.querySelectorAll('[data-quiz-filter]').forEach(button=>{
+  button.addEventListener('click',()=>{
+    document.querySelectorAll('[data-quiz-filter]').forEach(tab=>{
+      const active=tab===button;
+      tab.classList.toggle('active',active);
+      tab.setAttribute('aria-selected',String(active));
+    });
+    applyAvailableQuizFilter();
+  });
+});
+document.getElementById('quiz-search')?.addEventListener('input',applyAvailableQuizFilter);
 document.getElementById('add-quiz').onclick=()=>openModal('Créer un quiz',`
   <label>Titre<input name="title" required></label><label>Cours<select name="course">${state.exams.map(e=>`<option>${escapeHtml(e.name)}</option>`).join('')}</select></label>
   <label>Questions — une par ligne : question | bonne réponse | mauvais 1 | mauvais 2<textarea name="questions" required placeholder="La capitale belge ? | Bruxelles | Anvers | Liège"></textarea></label>`,
@@ -602,23 +673,69 @@ document.getElementById('add-quiz').onclick=()=>openModal('Créer un quiz',`
     if(!questions.length)return;
     state.quizzes.push({id:uid('quiz'),title:data.get('title'),course:data.get('course'),questions});saveState();renderQuizzes();
   });
-function playQuiz(id) {
+function playQuiz(id,mode='normal') {
   const q=state.quizzes.find(x=>x.id===id);let index=0,score=0;
+  let questions=[...q.questions];
+  if(mode==='random') questions=questions.sort(()=>Math.random()-0.5);
+  if(mode==='errors') questions=questions.filter(question=>(state.quizMistakes||{})[question.prompt]>0);
+  const mistakes=[];
   const next=()=>{
-    if(index>=q.questions.length){openModal('Résultat',`<p>Score : <strong>${score}/${q.questions.length}</strong></p>`,()=>{});return;}
-    const question=q.questions[index];
-    openModal(`${q.title} — ${index+1}/${q.questions.length}`,`
+    if(index>=questions.length){
+      const percent=questions.length?Math.round(score/questions.length*100):0;
+      state.quizAttempts=[...(state.quizAttempts||[]),{quizId:id,date:new Date().toISOString(),score,total:questions.length,percent}];
+      mistakes.forEach(prompt=>{state.quizMistakes[prompt]=(state.quizMistakes[prompt]||0)+1});
+      saveState();renderQuizzes();
+      openModal('Résultat',`<p>Score : <strong>${score}/${questions.length}</strong> (${percent}%)</p>${mistakes.length?'<p>Les erreurs ont été ajoutées à ta revue.</p>':''}`,()=>{});return;
+    }
+    const question=questions[index];
+    openModal(`${q.title} — ${index+1}/${questions.length}`,`
       <p><strong>${escapeHtml(question.prompt)}</strong></p>${question.options.map(o=>`<label><input type="radio" name="answer" value="${escapeHtml(o)}" required> ${escapeHtml(o)}</label>`).join('')}`,
-      data=>{if(data.get('answer')===question.answer)score++;index++;next();});
+      data=>{if(data.get('answer')===question.answer)score++;else mistakes.push(question.prompt);index++;next();});
   };next();
 }
 
-let timer=null,timerRemaining=3600,timerInitial=3600,timerMode='Travail',timerCycles=3,timerCycle=1,timerRunning=false,timerPhaseComplete=null;
+let timer=null,timerRemaining=3600,timerInitial=3600,timerMode='Travail',timerCycles=3,timerCycle=1,timerRunning=false,timerPhaseComplete=null,timerEndAt=null;
 function formatTimer(seconds) {
   const hours=Math.floor(seconds/3600);
   const minutes=Math.floor((seconds%3600)/60);
   const secs=seconds%60;
   return `${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+}
+function timerCourseName() {
+  return document.getElementById('timer-course')?.selectedOptions[0]?.textContent||'Sans cours';
+}
+function persistTimerRuntime() {
+  state.timerRuntime={timerRemaining,timerInitial,timerMode,timerCycles,timerCycle,timerRunning,timerPhaseComplete,timerEndAt,course:document.getElementById('timer-course')?.value||'',objective:document.getElementById('timer-objective')?.value||''};
+  persistLocalState();
+}
+function notifyTimer(title,body) {
+  if('Notification' in window && Notification.permission==='granted') new Notification(title,{body});
+}
+function finishTimerPhase() {
+  timerRemaining=0;
+  timerRunning=false;
+  timerEndAt=null;
+  timerPhaseComplete=timerMode==='Travail'?'work':'break';
+  if(timerPhaseComplete==='work'){
+    const courseId=document.getElementById('timer-course')?.value;
+    const exam=state.exams.find(item=>item.id===courseId);
+    if(exam) exam.completedMinutes=(Number(exam.completedMinutes)||0)+Math.round(timerInitial/60);
+    state.timerSessions=[...(state.timerSessions||[]),{date:new Date().toISOString(),course:timerCourseName(),objective:document.getElementById('timer-objective')?.value||'',minutes:Math.round(timerInitial/60),phase:'Travail'}];
+    saveState();
+    renderAll();
+    notifyTimer('Phase de travail terminée','Il est temps de faire une pause.');
+  }else notifyTimer('Pause terminée','Prêt pour le cycle suivant.');
+  renderTimerHistory();
+  persistTimerRuntime();
+  updateTimer();
+}
+function renderTimerHistory() {
+  const host=document.getElementById('timer-history');
+  if(!host)return;
+  host.innerHTML=(state.timerSessions||[]).slice().reverse().slice(0,10).map(session=>{
+    const date=new Date(session.date).toLocaleDateString('fr-BE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    return `<div class="timer-history-row"><div><strong>${escapeHtml(session.course)}</strong><div class="course-meta">${escapeHtml(session.objective||'Sans objectif')} · ${session.minutes} min</div></div><small>${date}</small></div>`;
+  }).join('')||'<p class="empty">Aucune séance terminée.</p>';
 }
 function updateTimer(){
   document.getElementById('timer-display').textContent=formatTimer(timerRemaining);
@@ -635,17 +752,14 @@ function updateTimer(){
 function startTimerTick(){
   clearInterval(timer);
   timerRunning=true;
+  timerEndAt=Date.now()+timerRemaining*1000;
   document.getElementById('timer-start').textContent='Pause';
+  persistTimerRuntime();
   timer=setInterval(()=>{
-    timerRemaining--;
-    if(timerRemaining<=0){
-      timerRemaining=0;
-      clearInterval(timer);
-      timerRunning=false;
-      timerPhaseComplete=timerMode==='Travail'?'work':'break';
-      document.getElementById('timer-start').textContent=timerPhaseComplete==='work'?'Démarrer la pause':timerCycle>=timerCycles?'Recommencer':'Cycle suivant';
-      updateTimer();
-    }else updateTimer();
+    timerRemaining=Math.max(0,Math.ceil((timerEndAt-Date.now())/1000));
+    if(timerRemaining<=0){clearInterval(timer);finishTimerPhase();return;}
+    updateTimer();
+    if(timerRemaining%5===0) persistTimerRuntime();
   },1000);
 }
 document.getElementById('timer-start').onclick=()=>{
@@ -658,11 +772,93 @@ document.getElementById('timer-start').onclick=()=>{
     }
     timerCycle++;timerMode='Travail';timerInitial=Number(document.getElementById('work-minutes').value)*60;timerRemaining=timerInitial;timerPhaseComplete=null;updateTimer();startTimerTick();return;
   }
-  if(timerRunning){clearInterval(timer);timerRunning=false;document.getElementById('timer-start').textContent='Reprendre';return;}
+  if(timerRunning){clearInterval(timer);timerRunning=false;timerEndAt=null;document.getElementById('timer-start').textContent='Reprendre';persistTimerRuntime();return;}
   startTimerTick();
 };
-document.getElementById('timer-reset').onclick=()=>{clearInterval(timer);timerRunning=false;timerPhaseComplete=null;timerMode='Travail';timerCycle=1;timerInitial=Number(document.getElementById('work-minutes').value)*60;timerRemaining=timerInitial;document.getElementById('timer-start').textContent='Démarrer';updateTimer();};
-document.getElementById('timer-settings').onsubmit=e=>{e.preventDefault();timerCycles=Number(document.getElementById('cycles').value);timerCycle=1;timerMode='Travail';timerInitial=Number(document.getElementById('work-minutes').value)*60;timerRemaining=timerInitial;clearInterval(timer);timerRunning=false;timerPhaseComplete=null;document.getElementById('timer-start').textContent='Démarrer';document.getElementById('timer-status').textContent=`Série appliquée : ${timerCycles} cycle(s), ${document.getElementById('work-minutes').value} min de travail / ${document.getElementById('break-minutes').value} min de pause.`;updateTimer();};
+document.getElementById('timer-reset').onclick=()=>{clearInterval(timer);timerRunning=false;timerPhaseComplete=null;timerEndAt=null;timerMode='Travail';timerCycle=1;timerInitial=Number(document.getElementById('work-minutes').value)*60;timerRemaining=timerInitial;document.getElementById('timer-start').textContent='Démarrer';state.timerRuntime=null;persistLocalState();updateTimer();};
+document.getElementById('timer-settings').onsubmit=e=>{e.preventDefault();timerCycles=Number(document.getElementById('cycles').value);timerCycle=1;timerMode='Travail';timerInitial=Number(document.getElementById('work-minutes').value)*60;timerRemaining=timerInitial;clearInterval(timer);timerRunning=false;timerPhaseComplete=null;timerEndAt=null;document.getElementById('timer-start').textContent='Démarrer';document.getElementById('timer-status').textContent=`Série appliquée : ${timerCycles} cycle(s), ${document.getElementById('work-minutes').value} min de travail / ${document.getElementById('break-minutes').value} min de pause.`;persistTimerRuntime();updateTimer();};
+
+function initializeTimer() {
+  clearInterval(timer);
+  const course=document.getElementById('timer-course');
+  if(course){
+    course.innerHTML=['<option value="">Sans cours</option>',...state.exams.map(exam=>`<option value="${escapeAttr(exam.id)}">${escapeHtml(exam.name)}</option>`)].join('');
+  }
+  if(course && !course.dataset.timerListener){
+    course.addEventListener('change',persistTimerRuntime);
+    course.dataset.timerListener='true';
+  }
+  const objective=document.getElementById('timer-objective');
+  if(objective && !objective.dataset.timerListener){
+    objective.addEventListener('input',persistTimerRuntime);
+    objective.dataset.timerListener='true';
+  }
+  const runtime=state.timerRuntime;
+  if(runtime){
+    timerRemaining=Number(runtime.timerRemaining)||3600;
+    timerInitial=Number(runtime.timerInitial)||timerRemaining;
+    timerMode=runtime.timerMode||'Travail';
+    timerCycles=Number(runtime.timerCycles)||3;
+    timerCycle=Number(runtime.timerCycle)||1;
+    timerRunning=false;
+    timerPhaseComplete=runtime.timerPhaseComplete||null;
+    timerEndAt=runtime.timerEndAt||null;
+    if(runtime.course && course) course.value=runtime.course;
+    document.getElementById('timer-objective').value=runtime.objective||'';
+    if(runtime.timerRunning && timerEndAt){
+      timerRemaining=Math.max(0,Math.ceil((timerEndAt-Date.now())/1000));
+      if(timerRemaining<=0){finishTimerPhase();return;}
+      timerRunning=true;
+      document.getElementById('timer-start').textContent='Pause';
+      timer=setInterval(()=>{
+        timerRemaining=Math.max(0,Math.ceil((timerEndAt-Date.now())/1000));
+        if(timerRemaining<=0){clearInterval(timer);finishTimerPhase();return;}
+        updateTimer();
+        if(timerRemaining%5===0) persistTimerRuntime();
+      },1000);
+    }
+  }
+  renderTimerHistory();
+  updateTimer();
+}
+
+function downloadJson(filename,data) {
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download=filename;link.click();URL.revokeObjectURL(url);
+}
+function applyTheme(theme) {
+  const dark=theme==='dark';
+  document.body.dataset.theme=dark?'dark':'light';
+  document.getElementById('theme-toggle').textContent=dark?'Thème clair':'Thème sombre';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?'#0b1020':'#0f172a');
+}
+document.getElementById('theme-toggle').onclick=()=>{state.theme=state.theme==='dark'?'light':'dark';applyTheme(state.theme);saveState();};
+document.getElementById('notify-toggle').onclick=async()=>{
+  if(!('Notification' in window)){alert('Les notifications ne sont pas prises en charge par ce navigateur.');return;}
+  const permission=await Notification.requestPermission();
+  if(permission==='granted') new Notification('Blocus',{body:'Les rappels sont activés pour cette session.'});
+};
+document.getElementById('export-state').onclick=()=>downloadJson('blocus-sauvegarde.json',sanitizeForCloud(state));
+document.getElementById('import-state').onclick=()=>document.getElementById('state-import-file').click();
+document.getElementById('state-import-file').onchange=async event=>{
+  const file=event.target.files[0];if(!file)return;
+  try{state=normalizeLoadedState(JSON.parse(await file.text()));saveState();applyTheme(state.theme||'light');renderAll();alert('Sauvegarde restaurée.');}
+  catch(error){alert(`Fichier invalide : ${error.message}`);}
+  event.target.value='';
+};
+document.getElementById('export-quizzes').onclick=()=>downloadJson('mes-quiz-blocus.json',{quizzes:state.quizzes});
+document.getElementById('import-quizzes').onclick=()=>document.getElementById('quiz-import-file').click();
+document.getElementById('quiz-import-file').onchange=async event=>{
+  const file=event.target.files[0];if(!file)return;
+  try{
+    const payload=JSON.parse(await file.text());if(!Array.isArray(payload.quizzes))throw new Error('Format attendu : { "quizzes": [...] }');
+    state.quizzes=[...state.quizzes,...payload.quizzes];saveState();renderQuizzes();
+  }catch(error){alert(`Import impossible : ${error.message}`);}
+  event.target.value='';
+};
+applyTheme(state.theme||'light');
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+initializeTimer();
 
 async function bootstrap() {
   try {
@@ -671,13 +867,14 @@ async function bootstrap() {
     }
     await connectCloud();
     renderAll();
+    initializeTimer();
     updateTimer();
     appBootstrapped=true;
   } catch (error) {
     console.error("Connexion Supabase impossible", error);
     document.body.insertAdjacentHTML("afterbegin", `<div style="padding:12px;background:#fee2e2;color:#991b1b;text-align:center">Connexion à Supabase impossible : ${escapeHtml(error.message)}. Vérifie la configuration et les politiques SQL.</div>`);
     // Mode local de secours pour ne pas rendre l'application inutilisable.
-    renderAll(); updateTimer(); appBootstrapped=true;
+    renderAll(); initializeTimer(); updateTimer(); appBootstrapped=true;
   }
 }
 

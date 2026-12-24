@@ -8,18 +8,103 @@
 </head>
 <body>
     <main class="page">
-        <h1>Blocus</h1>
-        <nav aria-label="Navigation principale">
-            <a href="blocus/index.html">Blocus</a>
-            <a href="cours/gdp.html">Quizz Gestion de projet avancée</a>
-            <a href="cours/signeaux.html">Quizz Signeaux</a>
-            <a href="cours/signeauxpratique.html">Quizz Signeaux pratique</a>
-            <a href="cours/quiz_cybersecurite.html">Quizz Sécu</a>
-            <a href="cours/quiz_admin_reseaux.html">Quizz admin théorie</a>
-            <a href="cours/quiz_admin_reseaux2.html">Quizz admin théorie 2</a>
-            <a href="https://rely-monitor-peripherals-outdoors.trycloudflare.com/">Quizz admin Greg</a>
-            <a href="https://admin-reseaux-revision.spiritedparrot3.chatgpt.site/">Quizz admin Eliott</a>
-        </nav>
+        <header class="hero">
+            <div>
+                <p class="eyebrow">Session d’examens</p>
+                <h1>Blocus</h1>
+                <p class="hero-copy">Tous tes outils de révision, réunis au même endroit.</p>
+            </div>
+            <a class="primary-action" href="blocus/index.html">Ouvrir mon planificateur <span aria-hidden="true">→</span></a>
+        </header>
+
+        <section class="search-section" aria-label="Recherche">
+            <label for="site-search">Rechercher un cours ou un quiz</label>
+            <div class="search-box">
+                <span aria-hidden="true">⌕</span>
+                <input id="site-search" type="search" placeholder="Essaye « signaux » ou « réseaux »" autocomplete="off">
+                <kbd>/</kbd>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">Organiser</p>
+                    <h2>Planifier mes révisions</h2>
+                </div>
+            </div>
+            <a class="feature-card" href="blocus/index.html" data-search="planificateur blocus calendrier cours examens classeur quiz">
+                <span class="feature-icon" aria-hidden="true">B</span>
+                <span>
+                    <strong>Blocus</strong>
+                    <small>Calendrier, examens, synthèses, timer et quiz</small>
+                </span>
+                <span class="card-arrow" aria-hidden="true">→</span>
+            </a>
+        </section>
+
+        <section class="section">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">S’entraîner</p>
+                    <h2>Quiz par cours</h2>
+                </div>
+                <span id="quiz-count" class="count"></span>
+            </div>
+            <div class="course-grid">
+                <a class="course-card" href="cours/gdp.html" data-search="gestion de projet avancée gdp quiz">
+                    <span class="course-dot project"></span><span><strong>Gestion de projet avancée</strong><small>1 quiz</small></span><span class="card-arrow">→</span>
+                </a>
+                <a class="course-card" href="cours/signeaux.html" data-search="signaux théorie signal traitement quiz">
+                    <span class="course-dot signals"></span><span><strong>Signaux — théorie</strong><small>1 quiz</small></span><span class="card-arrow">→</span>
+                </a>
+                <a class="course-card" href="cours/signeauxpratique.html" data-search="signaux pratique son image quiz">
+                    <span class="course-dot signals"></span><span><strong>Signaux — pratique</strong><small>1 quiz</small></span><span class="card-arrow">→</span>
+                </a>
+                <a class="course-card" href="cours/quiz_cybersecurite.html" data-search="sécurité cyber cybersécurité quiz">
+                    <span class="course-dot security"></span><span><strong>Sécurité</strong><small>1 quiz</small></span><span class="card-arrow">→</span>
+                </a>
+                <a class="course-card" href="cours/quiz_admin_reseaux.html" data-search="administration réseaux admin théorie quiz">
+                    <span class="course-dot networks"></span><span><strong>Admin réseaux — théorie</strong><small>1 quiz</small></span><span class="card-arrow">→</span>
+                </a>
+                <a class="course-card" href="cours/quiz_admin_reseaux2.html" data-search="administration réseaux admin théorie 2 quiz">
+                    <span class="course-dot networks"></span><span><strong>Admin réseaux — théorie 2</strong><small>1 quiz</small></span><span class="card-arrow">→</span>
+                </a>
+                <a class="course-card" href="https://rely-monitor-peripherals-outdoors.trycloudflare.com/" data-search="administration réseaux admin greg quiz">
+                    <span class="course-dot networks"></span><span><strong>Admin réseaux — Greg</strong><small>Quiz externe</small></span><span class="card-arrow">→</span>
+                </a>
+                <a class="course-card" href="https://admin-reseaux-revision.spiritedparrot3.chatgpt.site/" data-search="administration réseaux admin eliott quiz">
+                    <span class="course-dot networks"></span><span><strong>Admin réseaux — Eliott</strong><small>Quiz externe</small></span><span class="card-arrow">→</span>
+                </a>
+            </div>
+            <p id="empty-search" class="empty-search" hidden>Aucun cours ou quiz ne correspond à cette recherche.</p>
+        </section>
     </main>
+    <script>
+      const search=document.getElementById('site-search');
+      const cards=[...document.querySelectorAll('[data-search]')];
+      const count=document.getElementById('quiz-count');
+      const empty=document.getElementById('empty-search');
+      function filterCards(){
+        const term=search.value.trim().toLocaleLowerCase('fr');
+        let visible=0;
+        let displayed=0;
+        cards.forEach(card=>{
+          const matches=!term || `${card.dataset.search} ${card.textContent}`.toLocaleLowerCase('fr').includes(term);
+          card.hidden=!matches;
+          if(matches) displayed++;
+          if(matches && card.classList.contains('course-card')) visible++;
+        });
+        count.textContent=`${visible} quiz`;
+        empty.hidden=displayed!==0;
+      }
+      search.addEventListener('input',filterCards);
+      document.addEventListener('keydown',event=>{
+        if(event.key==='/' && document.activeElement!==search && !/input|textarea/i.test(document.activeElement?.tagName)){
+          event.preventDefault(); search.focus();
+        }
+      });
+      filterCards();
+    </script>
 </body>
 </html>
