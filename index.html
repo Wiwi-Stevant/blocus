@@ -1,110 +1,270 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Accueil | Blocus</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <title>Blocus — Planificateur d'examens</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://esm.sh; script-src-elem 'self' https://esm.sh; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://esm.sh; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'">
+  <link rel="manifest" href="blocus/manifest.webmanifest">
+  <link rel="stylesheet" href="blocus/styles.css">
 </head>
 <body>
-    <main class="page">
-        <header class="hero">
-            <div>
-                <p class="eyebrow">Session d’examens</p>
-                <h1>Blocus</h1>
-                <p class="hero-copy">Tous tes outils de révision, réunis au même endroit.</p>
-            </div>
-            <a class="primary-action" href="blocus/index.html">Ouvrir mon planificateur <span aria-hidden="true">→</span></a>
-        </header>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">B</span><span>Blocus</span></div>
+    <nav>
+      <button class="nav-item active" data-view="dashboard">Tableau de bord</button>
+      <button class="nav-item" data-view="calendar">Calendrier & agenda</button>
+      <button class="nav-item" data-view="courses">Cours & examens</button>
+      <button class="nav-item" data-view="binder">Classeur</button>
+      <button class="nav-item" data-view="quizzes">Quiz</button>
+      <button class="nav-item" data-view="classes">Classes</button>
+      <button class="nav-item" data-view="focus">Temps de travail</button>
+    </nav>
+  </aside>
 
-        <section class="search-section" aria-label="Recherche">
-            <label for="site-search">Rechercher un cours ou un quiz</label>
-            <div class="search-box">
-                <span aria-hidden="true">⌕</span>
-                <input id="site-search" type="search" placeholder="Essaye « signaux » ou « réseaux »" autocomplete="off">
-                <kbd>/</kbd>
-            </div>
-        </section>
+  <main>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Session d'examens</p>
+        <h1 id="page-title">Tableau de bord</h1>
+      </div>
+      <div class="topbar-actions">
+        <div id="today" class="today"></div>
+        <div class="backup-actions">
+          <button type="button" id="account-button">Compte</button>
+          <button type="button" id="theme-toggle">Thème sombre</button>
+          <button type="button" id="notify-toggle">Rappels</button>
+          <button type="button" id="export-state">Sauvegarder</button>
+          <button type="button" id="import-state">Importer</button>
+          <input id="state-import-file" type="file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+    </header>
 
-        <section class="section">
-            <div class="section-heading">
-                <div>
-                    <p class="eyebrow">Organiser</p>
-                    <h2>Planifier mes révisions</h2>
-                </div>
-            </div>
-            <a class="feature-card" href="blocus/index.html" data-search="planificateur blocus calendrier cours examens classeur quiz">
-                <span class="feature-icon" aria-hidden="true">B</span>
-                <span>
-                    <strong>Blocus</strong>
-                    <small>Calendrier, examens, synthèses, timer et quiz</small>
-                </span>
-                <span class="card-arrow" aria-hidden="true">→</span>
-            </a>
-        </section>
+    <section id="dashboard" class="view active">
+      <div class="stats" id="stats"></div>
+      <article class="panel smart-plan" id="smart-plan">
+        <div class="learning-progress-head">
+          <div><p class="eyebrow">Plan intelligent</p><h2>Recommandations de révision</h2></div>
+        </div>
+        <div id="smart-plan-list"></div>
+      </article>
+      <article class="panel learning-progress-panel">
+        <div class="learning-progress-head">
+          <div>
+            <p class="eyebrow">Tous les examens</p>
+            <h2>Avancement global de l’apprentissage</h2>
+          </div>
+          <strong id="global-learning-percent">0%</strong>
+        </div>
+        <div id="global-learning-progress" class="progress global-learning-progress" role="progressbar" aria-label="Avancement global de l’apprentissage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="global-learning-progress-bar" style="width:0%"></div>
+        </div>
+        <div id="global-learning-details" class="course-meta">0 tâche cochée sur 0</div>
+      </article>
+      <div class="grid-two">
+        <article class="panel">
+          <div class="panel-head"><h2>Examens à venir</h2></div>
+          <div id="exam-list" class="exam-list"></div>
+        </article>
+        <article class="panel">
+          <div class="panel-head"><h2>Prochaines sessions</h2></div>
+          <div id="upcoming-sessions" class="session-list"></div>
+        </article>
+      </div>
+    </section>
 
-        <section class="section">
-            <div class="section-heading">
-                <div>
-                    <p class="eyebrow">S’entraîner</p>
-                    <h2>Quiz par cours</h2>
-                </div>
-                <span id="quiz-count" class="count"></span>
+    <section id="calendar" class="view">
+      <div class="calendar-layout">
+        <article class="panel calendar-panel">
+          <div class="calendar-head">
+            <button class="icon-btn" id="prev-month" aria-label="Mois précédent">‹</button>
+            <h2 id="calendar-title"></h2>
+            <button class="icon-btn" id="next-month" aria-label="Mois suivant">›</button>
+          </div>
+          <div class="weekdays"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div>
+          <div id="calendar-grid" class="calendar-grid"></div>
+          <div class="legend">
+            <span><i class="dot available"></i>Disponible</span>
+            <span><i class="dot activity"></i>Activité</span>
+            <span><i class="dot revision"></i>Révision</span>
+            <span><i class="dot exam"></i>Examen</span>
+          </div>
+          <div class="occupancy-legend" aria-label="Axe horaire des occupations">
+            <span>Axe horaire : les plages occupées sont colorées de leur heure de début à leur heure de fin</span>
+          </div>
+        </article>
+        <aside class="panel day-panel">
+          <div class="panel-head"><h2 id="selected-date-title">Sélectionne un jour</h2></div>
+          <div id="day-details" class="day-details"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="courses" class="view">
+      <div class="toolbar">
+        <h2>Cours & examens</h2>
+        <button class="primary" id="add-exam">Ajouter un examen</button>
+      </div>
+      <article class="panel learning-progress-panel courses-learning-progress">
+        <div class="learning-progress-head">
+          <div>
+            <p class="eyebrow">Tous les examens</p>
+            <h2>Avancement global de l’apprentissage</h2>
+          </div>
+          <strong id="courses-global-learning-percent">0%</strong>
+        </div>
+        <div id="courses-global-learning-progress" class="progress global-learning-progress" role="progressbar" aria-label="Avancement global de l’apprentissage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="courses-global-learning-progress-bar" style="width:0%"></div>
+        </div>
+        <div id="courses-global-learning-details" class="course-meta">0 tâche cochée sur 0</div>
+      </article>
+      <div id="course-grid" class="course-grid"></div>
+    </section>
+
+    <section id="binder" class="view">
+      <div class="toolbar">
+        <h2>Classeur de synthèses</h2>
+        <button class="primary" id="add-synthesis">Ajouter une synthèse</button>
+      </div>
+      <div id="binder-grid" class="binder-grid"></div>
+    </section>
+
+    <section id="quizzes" class="view">
+      <div class="toolbar">
+        <h2>Quiz</h2>
+        <button class="primary" id="add-quiz">Créer un quiz</button>
+      </div>
+      <div class="quiz-toolbar">
+        <label class="quiz-search" for="quiz-search">Rechercher mes quiz<input id="quiz-search" type="search" placeholder="Titre ou cours"></label>
+      </div>
+      <h2 class="created-quizzes-title">Mes quiz</h2>
+      <div class="quiz-management-actions">
+        <button type="button" id="export-quizzes">Exporter mes quiz</button>
+        <button type="button" id="export-quizzes-csv">Exporter CSV</button>
+        <button type="button" id="import-quizzes">Importer des quiz</button>
+        <button type="button" id="import-quizzes-csv">Importer CSV</button>
+        <button type="button" id="import-quiz-link">Importer un lien</button>
+        <input id="quiz-import-file" type="file" accept=".json,.html,.htm,application/json,text/html" hidden>
+        <input id="quiz-csv-import-file" type="file" accept=".csv,text/csv" hidden>
+      </div>
+      <div id="quiz-grid" class="created-quiz-courses"></div>
+    </section>
+
+    <section id="focus" class="view">
+      <div class="focus-layout">
+        <article class="panel timer-panel">
+          <p class="eyebrow">Séance de travail</p>
+          <label for="timer-course">Cours associé</label>
+          <select id="timer-course"></select>
+          <label for="timer-objective">Objectif de la séance</label>
+          <input id="timer-objective" type="text" placeholder="Ex. réviser les rôles Scrum">
+          <div id="timer-mode" class="timer-mode">Travail</div>
+          <div id="timer-display" class="timer-display">01:00:00</div>
+          <div id="timer-completion" class="timer-completion" aria-live="polite"></div>
+          <div class="timer-progress"><div id="timer-progress-bar"></div></div>
+          <div class="timer-actions">
+            <button class="primary" id="timer-start">Démarrer</button>
+            <button id="timer-reset">Remettre à zéro</button>
+          </div>
+        </article>
+        <article class="panel">
+          <h2>Programmer ma série</h2>
+          <form id="timer-settings" class="form-grid">
+            <label>Travail (minutes)<input type="number" id="work-minutes" min="1" value="60"></label>
+            <label>Pause (minutes)<input type="number" id="break-minutes" min="1" value="15"></label>
+            <label>Nombre de cycles<input type="number" id="cycles" min="1" value="3"></label>
+            <button class="primary" type="submit">Appliquer</button>
+          </form>
+          <p id="timer-status" class="muted"></p>
+        </article>
+      </div>
+      <article class="panel timer-history-panel">
+        <h2>Historique des séances</h2>
+        <div id="timer-history"></div>
+      </article>
+    </section>
+
+    <section id="classes" class="view">
+      <div class="toolbar">
+        <h2>Classes</h2>
+      </div>
+      <div class="class-actions">
+        <button class="primary" id="create-class">Créer une classe</button>
+        <form id="join-class-form" class="join-class-form">
+          <input id="join-class-code" required maxlength="12" placeholder="Identifiant de classe">
+          <button type="submit">Rejoindre</button>
+        </form>
+      </div>
+      <div id="class-list" class="class-list"></div>
+      <article id="class-detail" class="panel class-detail" hidden>
+        <div class="class-detail-head">
+          <div>
+            <p class="eyebrow">Classe sélectionnée</p>
+            <h2 id="class-detail-name"></h2>
+            <p id="class-detail-code" class="course-meta"></p>
+          </div>
+          <div id="class-owner-actions" class="card-actions"></div>
+        </div>
+        <div class="class-layout">
+          <article>
+            <h3>Chrono commun</h3>
+            <div class="shared-timer">
+              <strong id="class-timer-display">25:00</strong>
+              <div class="timer-actions">
+                <button class="primary" id="class-timer-start">Démarrer</button>
+                <button id="class-timer-reset">Remise à zéro</button>
+              </div>
             </div>
-            <div class="course-grid">
-                <a class="course-card" href="cours/gdp.html" data-search="gestion de projet avancée gdp quiz">
-                    <span class="course-dot project"></span><span><strong>Gestion de projet avancée</strong><small>1 quiz</small></span><span class="card-arrow">→</span>
-                </a>
-                <a class="course-card" href="cours/signeaux.html" data-search="signaux théorie signal traitement quiz">
-                    <span class="course-dot signals"></span><span><strong>Signaux — théorie</strong><small>1 quiz</small></span><span class="card-arrow">→</span>
-                </a>
-                <a class="course-card" href="cours/signeauxpratique.html" data-search="signaux pratique son image quiz">
-                    <span class="course-dot signals"></span><span><strong>Signaux — pratique</strong><small>1 quiz</small></span><span class="card-arrow">→</span>
-                </a>
-                <a class="course-card" href="cours/quiz_cybersecurite.html" data-search="sécurité cyber cybersécurité quiz">
-                    <span class="course-dot security"></span><span><strong>Sécurité</strong><small>1 quiz</small></span><span class="card-arrow">→</span>
-                </a>
-                <a class="course-card" href="cours/quiz_admin_reseaux.html" data-search="administration réseaux admin théorie quiz">
-                    <span class="course-dot networks"></span><span><strong>Admin réseaux — théorie</strong><small>1 quiz</small></span><span class="card-arrow">→</span>
-                </a>
-                <a class="course-card" href="cours/quiz_admin_reseaux2.html" data-search="administration réseaux admin théorie 2 quiz">
-                    <span class="course-dot networks"></span><span><strong>Admin réseaux — théorie 2</strong><small>1 quiz</small></span><span class="card-arrow">→</span>
-                </a>
-                <a class="course-card" href="https://rely-monitor-peripherals-outdoors.trycloudflare.com/" data-search="administration réseaux admin greg quiz">
-                    <span class="course-dot networks"></span><span><strong>Admin réseaux — Greg</strong><small>Quiz externe</small></span><span class="card-arrow">→</span>
-                </a>
-                <a class="course-card" href="https://admin-reseaux-revision.spiritedparrot3.chatgpt.site/" data-search="administration réseaux admin eliott quiz">
-                    <span class="course-dot networks"></span><span><strong>Admin réseaux — Eliott</strong><small>Quiz externe</small></span><span class="card-arrow">→</span>
-                </a>
-            </div>
-            <p id="empty-search" class="empty-search" hidden>Aucun cours ou quiz ne correspond à cette recherche.</p>
-        </section>
-    </main>
-    <script>
-      const search=document.getElementById('site-search');
-      const cards=[...document.querySelectorAll('[data-search]')];
-      const count=document.getElementById('quiz-count');
-      const empty=document.getElementById('empty-search');
-      function filterCards(){
-        const term=search.value.trim().toLocaleLowerCase('fr');
-        let visible=0;
-        let displayed=0;
-        cards.forEach(card=>{
-          const matches=!term || `${card.dataset.search} ${card.textContent}`.toLocaleLowerCase('fr').includes(term);
-          card.hidden=!matches;
-          if(matches) displayed++;
-          if(matches && card.classList.contains('course-card')) visible++;
-        });
-        count.textContent=`${visible} quiz`;
-        empty.hidden=displayed!==0;
-      }
-      search.addEventListener('input',filterCards);
-      document.addEventListener('keydown',event=>{
-        if(event.key==='/' && document.activeElement!==search && !/input|textarea/i.test(document.activeElement?.tagName)){
-          event.preventDefault(); search.focus();
-        }
-      });
-      filterCards();
-    </script>
+          </article>
+          <article>
+            <h3>Synthèses</h3>
+            <div id="class-syntheses"></div>
+            <button id="share-synthesis" type="button">Partager une synthèse</button>
+          </article>
+          <article>
+            <h3>Quiz</h3>
+            <div id="class-quizzes"></div>
+            <button id="share-quiz" type="button">Partager un quiz</button>
+          </article>
+        </div>
+      </article>
+    </section>
+  </main>
+  <dialog id="auth-dialog">
+    <form id="auth-form">
+      <div class="modal-head"><h2 id="auth-title">Connexion</h2><button type="button" class="icon-btn" id="auth-close">×</button></div>
+      <div id="auth-fields">
+        <label>Adresse e-mail<input id="auth-email" type="email" autocomplete="email" required></label>
+        <label>Mot de passe<input id="auth-password" type="password" autocomplete="current-password" minlength="6" required></label>
+      </div>
+      <p id="auth-message" class="muted" role="status"></p>
+      <div class="auth-actions">
+        <button class="primary" type="submit" id="auth-submit">Se connecter</button>
+        <button type="button" id="auth-mode">Créer un compte</button>
+        <button type="button" id="auth-reset">Mot de passe oublié</button>
+        <button type="button" id="account-reset">Vider mon calendrier et mes examens</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="global-search-dialog">
+    <form id="global-search-form" method="dialog">
+      <div class="modal-head"><h2>Recherche globale</h2><button type="button" class="icon-btn" id="global-search-close">×</button></div>
+      <label>Rechercher<input id="global-search-input" type="search" placeholder="Examen, synthèse ou quiz" autocomplete="off"></label>
+      <div id="global-search-results"></div>
+    </form>
+  </dialog>
+
+  <dialog id="modal">
+    <form id="modal-form" method="dialog">
+      <div class="modal-head"><h2 id="modal-title"></h2><button type="button" class="icon-btn" id="close-modal">×</button></div>
+      <div id="modal-fields"></div>
+      <div class="modal-actions"><button type="button" id="modal-cancel">Annuler</button><button class="primary" type="submit">Enregistrer</button></div>
+    </form>
+  </dialog>
+
+  <script type="module" src="blocus/app.js"></script>
 </body>
 </html>

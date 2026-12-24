@@ -7,19 +7,10 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const STORAGE_BUCKET = "blocus-files";
 
 const STORAGE_KEY = 'blocus-state-v1';
-const seedExams = [
-  { id:'e1', name:'Admin — théorie', date:'2027-01-04', type:'Théorie', difficulty:2, workMinutes:600, completedMinutes:0 },
-  { id:'e2', name:'Sécurité — pratique', date:'2027-01-06', type:'Pratique', difficulty:2, workMinutes:600, completedMinutes:0 },
-  { id:'e3', name:'Signaux 3 — théorie', date:'2027-01-07', type:'Théorie', difficulty:3, workMinutes:800, completedMinutes:0 },
-  { id:'e4', name:'Admin — oral + pratique', date:'2027-01-11', type:'Oral + pratique', difficulty:5, workMinutes:1200, completedMinutes:0 },
-  { id:'e5', name:'Gestion de projet avancée', date:'2027-01-12', type:'Examen', difficulty:3, workMinutes:800, completedMinutes:0 },
-  { id:'e6', name:'Signaux — oral', date:'2027-01-13', type:'Oral', difficulty:4, workMinutes:1000, completedMinutes:0 },
-  { id:'e7', name:'Gestion de données 2', date:'2027-01-18', type:'Examen', difficulty:1, workMinutes:400, completedMinutes:0 },
-  { id:'e8', name:'Droit', date:'2027-01-19', type:'Examen', difficulty:1, workMinutes:400, completedMinutes:0 }
-];
-const defaultState = { exams:seedExams, availability:{}, activities:{}, revisions:{}, syntheses:[], quizzes:[], quizAttempts:[], quizMistakes:{}, favoriteQuizzes:[], theme:'light', timerSessions:[], timerRuntime:null };
+const defaultState = { exams:[], availability:{}, activities:{}, revisions:{}, syntheses:[], quizzes:[], quizAttempts:[], quizMistakes:{}, favoriteQuizzes:[], theme:'light', timerSessions:[], timerRuntime:null };
 let state = loadState();
-let calendarCursor = new Date(2027,0,1);
+const now=new Date();
+let calendarCursor = new Date(now.getFullYear(),now.getMonth(),1);
 let selectedDate = null;
 let selectedBinderCourse = null;
 let appBootstrapped=false;
@@ -44,6 +35,7 @@ async function connectCloud() {
   if (data?.payload) {
     state = normalizeLoadedState(data.payload);
   } else {
+    state=normalizeLoadedState(defaultState);
     const { error: insertError } = await supabase.from("user_app_state").insert({ user_id: currentUser.id, payload: sanitizeForCloud(state) });
     if (insertError) throw insertError;
   }
@@ -157,6 +149,36 @@ function sanitizeForCloud(value) {
   return value;
 }
 
+function fingerprint(value) {
+  return JSON.stringify(value) ?? 'null';
+}
+function mergeUnique(existing,incoming,keyFor) {
+  const result=[];
+  const seen=new Set();
+  [...(Array.isArray(existing)?existing:[]),...(Array.isArray(incoming)?incoming:[])].forEach(item=>{
+    const key=keyFor(item);
+    if(seen.has(key))return;
+    seen.add(key);result.push(item);
+  });
+  return result;
+}
+function examKey(exam) {
+  return fingerprint([exam.name,exam.date,exam.type,exam.difficulty,exam.workMinutes]);
+}
+function quizKey(quiz) {
+  return fingerprint([quiz.title,quiz.course,(quiz.questions||[]).map(question=>[question.prompt,question.answer,question.options])]);
+}
+function synthesisKey(synthesis) {
+  return fingerprint([synthesis.title,synthesis.course,synthesis.filename,synthesis.link,synthesis.notes]);
+}
+function mergeDateMaps(existing,incoming,itemKey) {
+  const merged={...(existing&&typeof existing==='object'?existing:{})};
+  Object.entries(incoming&&typeof incoming==='object'?incoming:{}).forEach(([date,items])=>{
+    merged[date]=mergeUnique(merged[date]||[],items||[],itemKey);
+  });
+  return merged;
+}
+
 function uid(prefix) { return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,6); }
 function dateKey(date) { return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`; }
 function parseDate(key) { const [y,m,d]=key.split('-').map(Number); return new Date(y,m-1,d); }
@@ -171,9 +193,18 @@ function minutesLabel(minutes) {
 function difficultyStars(n) { return '★'.repeat(n)+'☆'.repeat(5-n); }
 function safeExternalUrl(value) {
   try {
-    const url=new URL(value);
+    const url=new URL(String(value).trim());
     return ['http:','https:'].includes(url.protocol)?url.href:null;
   } catch { return null; }
+}
+
+function openSafeHtmlPreview(html,title='Aperçu HTML') {
+  const url=URL.createObjectURL(new Blob([String(html||'')],{type:'text/html'}));
+  openModal(title,`
+    <p class="muted">Prévisualisation isolée : les scripts HTML sont désactivés.</p>
+    <iframe title="${escapeAttr(title)}" sandbox="" referrerpolicy="no-referrer" src="${escapeAttr(url)}" style="width:100%;height:min(65vh,620px);border:1px solid var(--border);border-radius:8px;background:white"></iframe>`,
+  ()=>{});
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 
 function timeToMinutes(time) {
@@ -229,6 +260,34 @@ document.querySelectorAll('.nav-item').forEach(button => button.addEventListener
   document.getElementById(button.dataset.view).classList.add('active');
   document.getElementById('page-title').textContent=button.textContent;
 }));
+
+const globalSearchDialog=document.getElementById('global-search-dialog');
+const globalSearchInput=document.getElementById('global-search-input');
+const globalSearchResults=document.getElementById('global-search-results');
+function openGlobalSearch(){
+  globalSearchDialog.showModal();
+  globalSearchInput.value='';
+  renderGlobalSearchResults('');
+  setTimeout(()=>globalSearchInput.focus(),0);
+}
+function navigateToView(view){document.querySelector(`.nav-item[data-view="${view}"]`)?.click();}
+function renderGlobalSearchResults(term){
+  const needle=term.trim().toLocaleLowerCase('fr');
+  const items=[
+    ...state.exams.map(exam=>({title:exam.name,kind:'Examen',action:()=>navigateToView('courses')})),
+    ...state.syntheses.map(synthesis=>({title:synthesis.title,kind:'Synthèse',action:()=>navigateToView('binder')})),
+    ...state.quizzes.map(quiz=>({title:quiz.title,kind:'Quiz',action:()=>navigateToView('quizzes')}))
+  ].filter(item=>!needle||`${item.title} ${item.kind}`.toLocaleLowerCase('fr').includes(needle));
+  globalSearchResults.innerHTML=items.length?items.slice(0,30).map((item,index)=>`<button type="button" class="global-search-result" data-search-result="${index}"><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.kind)}</small></button>`).join(''):'<p class="empty">Aucun résultat.</p>';
+  [...globalSearchResults.querySelectorAll('[data-search-result]')].forEach(button=>button.onclick=()=>{items[Number(button.dataset.searchResult)].action();globalSearchDialog.close();});
+}
+document.getElementById('global-search-close').onclick=()=>globalSearchDialog.close();
+globalSearchInput.addEventListener('input',()=>renderGlobalSearchResults(globalSearchInput.value));
+document.addEventListener('keydown',event=>{
+  if((event.ctrlKey||event.metaKey)&&event.key.toLocaleLowerCase()==='k'){
+    event.preventDefault();openGlobalSearch();
+  }
+});
 
 document.getElementById('today').textContent=new Date().toLocaleDateString('fr-BE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 
@@ -441,10 +500,25 @@ function renderCourses() {
           <button type="submit" aria-label="Ajouter">Ajouter</button>
         </form>
       </div>
-      <div class="card-actions"><button data-edit="${e.id}">Modifier</button><button data-reset="${e.id}">Remise à zéro</button></div></article>`;
+      <div class="card-actions"><button data-edit="${e.id}">Modifier</button><button data-reset="${e.id}">Remise à zéro</button><button class="danger-action" data-delete-exam="${e.id}">Supprimer</button></div></article>`;
   }).join('');
   document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editExam(b.dataset.edit));
   document.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const e=state.exams.find(x=>x.id===b.dataset.reset);e.completedMinutes=0;saveState();renderCourses();renderDashboard();});
+  document.querySelectorAll('[data-delete-exam]').forEach(button=>button.onclick=()=>{
+    const exam=state.exams.find(item=>item.id===button.dataset.deleteExam);
+    if(!exam)return;
+    if(!confirm(`Supprimer « ${exam.name} » ? Ses révisions, tâches et horaires associés seront aussi retirés.`))return;
+
+    state.exams=state.exams.filter(item=>item.id!==exam.id);
+    Object.keys(state.revisions||{}).forEach(date=>{
+      state.revisions[date]=(state.revisions[date]||[]).filter(revision=>revision.courseId!==exam.id && revision.courseName!==exam.name);
+      if(!state.revisions[date].length) delete state.revisions[date];
+    });
+    state.syntheses=(state.syntheses||[]).map(synthesis=>synthesis.course===exam.name?{...synthesis,course:''}:synthesis);
+
+    saveState();
+    renderAll();
+  });
   document.querySelectorAll('[data-todo-toggle]').forEach(input=>input.onchange=()=>{
     const exam=state.exams.find(item=>item.id===input.dataset.todoToggle);
     const todo=exam?.todos?.find(item=>item.id===input.dataset.todoId);
@@ -609,20 +683,13 @@ function quizCourseKey(course) {
 const quizCourseNames={gdp:'Gestion de projet avancée',signaux:'Signaux',securite:'Sécurité',admin:'Administration réseaux'};
 
 function applyAvailableQuizFilter() {
-  const activeTab=document.querySelector('[data-quiz-filter].active');
-  const filter=activeTab?.dataset.quizFilter||'all';
+  const filter='all';
   const term=(document.getElementById('quiz-search')?.value||'').trim().toLocaleLowerCase('fr');
-  document.querySelectorAll('.quiz-course-group').forEach(group=>{
-    const courseMatches=filter==='all' || group.dataset.courseGroup===filter;
-    const textMatches=!term || `${group.textContent} ${group.dataset.courseGroup}`.toLocaleLowerCase('fr').includes(term);
-    group.hidden=!courseMatches || !textMatches;
-  });
   renderQuizzes();
 }
 
 function renderQuizzes() {
-  const activeTab=document.querySelector('[data-quiz-filter].active');
-  const filter=activeTab?.dataset.quizFilter||'all';
+  const filter='all';
   const term=(document.getElementById('quiz-search')?.value||'').trim().toLocaleLowerCase('fr');
   const visibleQuizzes=state.quizzes.filter(q=>{
     const courseMatches=filter==='all'||quizCourseKey(q.course)===filter;
@@ -658,10 +725,7 @@ function renderQuizzes() {
       const url=safeExternalUrl(quiz.externalUrl);
       if(url)window.open(url,'_blank','noopener,noreferrer');
     }else if(quiz.htmlContent){
-      const url=URL.createObjectURL(new Blob([quiz.htmlContent],{type:'text/html'}));
-      const opened=window.open(url,'_blank');
-      if(opened)setTimeout(()=>URL.revokeObjectURL(url),60000);
-      else{URL.revokeObjectURL(url);alert('Autorise les fenêtres popup pour ouvrir le fichier HTML.');}
+      openSafeHtmlPreview(quiz.htmlContent,quiz.title||'Aperçu HTML');
     }
   });
   document.querySelectorAll('[data-favorite]').forEach(b=>b.onclick=()=>{
@@ -672,16 +736,6 @@ function renderQuizzes() {
   });
   document.querySelectorAll('[data-delete-quiz]').forEach(b=>b.onclick=()=>{state.quizzes=state.quizzes.filter(q=>q.id!==b.dataset.deleteQuiz);saveState();renderQuizzes();});
 }
-document.querySelectorAll('[data-quiz-filter]').forEach(button=>{
-  button.addEventListener('click',()=>{
-    document.querySelectorAll('[data-quiz-filter]').forEach(tab=>{
-      const active=tab===button;
-      tab.classList.toggle('active',active);
-      tab.setAttribute('aria-selected',String(active));
-    });
-    applyAvailableQuizFilter();
-  });
-});
 document.getElementById('quiz-search')?.addEventListener('input',applyAvailableQuizFilter);
 document.getElementById('add-quiz').onclick=()=>openModal('Créer un quiz',`
   <label>Titre<input name="title" required></label><label>Cours<select name="course">${state.exams.map(e=>`<option>${escapeHtml(e.name)}</option>`).join('')}</select></label>
@@ -917,6 +971,15 @@ document.getElementById('auth-reset').onclick=async()=>{
   const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.href});
   setAuthMessage(error?error.message:( 'E-mail de réinitialisation envoyé.'),Boolean(error));
 };
+document.getElementById('account-reset').onclick=()=>{
+  if(!currentUser){setAuthMessage('Connecte-toi avant de vider les données du compte.',true);return;}
+  if(!confirm('Vider les examens, le calendrier et les révisions de ce compte ? Cette action est irréversible.'))return;
+  state={...normalizeLoadedState(defaultState),exams:[],availability:{},activities:{},revisions:{}};
+  persistLocalState();
+  saveState();
+  renderAll();
+  setAuthMessage('Les examens et les données du calendrier ont été vidés.');
+};
 supabase.auth.onAuthStateChange((event,user)=>{
   currentUser=user;
   const button=document.getElementById('account-button');
@@ -925,13 +988,11 @@ supabase.auth.onAuthStateChange((event,user)=>{
 
 document.getElementById('export-state').onclick=()=>{
   openModal('Exporter une sélection',`
-    <label><input type="checkbox" name="export_exams" checked> Examens et tâches</label>
-    <label><input type="checkbox" name="export_revisions" checked> Calendrier des révisions</label>
-    <label><input type="checkbox" name="export_activities" checked> Activités et disponibilités</label>
-    <label><input type="checkbox" name="export_syntheses" checked> Synthèses</label>
-    <label><input type="checkbox" name="export_quizzes" checked> Quiz créés</label>
-    <label><input type="checkbox" name="export_results" checked> Résultats, favoris et erreurs</label>
-    <label><input type="checkbox" name="export_timer" checked> Chrono et historique</label>`,
+    <label class="choice-row"><input type="checkbox" name="export_exams" checked><span>Examens et tâches</span></label>
+    <label class="choice-row"><input type="checkbox" name="export_revisions" checked><span>Calendrier des révisions</span></label>
+    <label class="choice-row"><input type="checkbox" name="export_activities" checked><span>Activités et disponibilités</span></label>
+    <label class="choice-row"><input type="checkbox" name="export_syntheses" checked><span>Synthèses</span></label>
+    <label class="choice-row"><input type="checkbox" name="export_quizzes" checked><span>Quiz créés</span></label>`,
   data=>{
     const selected={
       format:'blocus-share',
@@ -947,14 +1008,6 @@ document.getElementById('export-state').onclick=()=>{
     }
     if(data.has('export_syntheses'))selected.syntheses=state.syntheses.map(item=>({...item,storagePath:null}));
     if(data.has('export_quizzes'))selected.quizzes=state.quizzes;
-    if(data.has('export_results')){
-      selected.quizAttempts=state.quizAttempts;
-      selected.quizMistakes=state.quizMistakes;
-      selected.favoriteQuizzes=state.favoriteQuizzes;
-    }
-    if(data.has('export_timer')){
-      selected.timerSessions=state.timerSessions;
-    }
     downloadJson('blocus-partage-selection.json',sanitizeForCloud(selected));
   });
 };
@@ -963,24 +1016,97 @@ document.getElementById('state-import-file').onchange=async event=>{
   const file=event.target.files[0];if(!file)return;
   try{
     const payload=JSON.parse(await file.text());
-    if(payload.format==='blocus-share'){
-      if(Array.isArray(payload.exams)) state.exams=[...state.exams,...payload.exams];
-      if(payload.revisions) state.revisions={...state.revisions,...payload.revisions};
-      if(payload.activities) state.activities={...state.activities,...payload.activities};
-      if(payload.availability) state.availability={...state.availability,...payload.availability};
-      if(Array.isArray(payload.syntheses)) state.syntheses=[...state.syntheses,...payload.syntheses];
-      if(Array.isArray(payload.quizzes)) state.quizzes=[...state.quizzes,...payload.quizzes];
-      if(Array.isArray(payload.quizAttempts)) state.quizAttempts=[...(state.quizAttempts||[]),...payload.quizAttempts];
-      if(payload.quizMistakes) state.quizMistakes={...(state.quizMistakes||{}),...payload.quizMistakes};
-      if(Array.isArray(payload.favoriteQuizzes)) state.favoriteQuizzes=[...(state.favoriteQuizzes||[]),...payload.favoriteQuizzes];
-      if(Array.isArray(payload.timerSessions)) state.timerSessions=[...(state.timerSessions||[]),...payload.timerSessions];
-    }else state=normalizeLoadedState(payload);
-    saveState();applyTheme(state.theme||'light');renderAll();alert(payload.format==='blocus-share'?'Sélection importée.':'Sauvegarde restaurée.');
+    const sectionLabels={
+      exams:'Examens et tâches',
+      revisions:'Révisions',
+      activities:'Activités',
+      availability:'Disponibilités',
+      syntheses:'Synthèses',
+      quizzes:'Quiz'
+    };
+    const available=Object.keys(sectionLabels).filter(key=>payload[key]!==undefined);
+    if(!available.length)throw new Error('Aucune donnée importable trouvée dans ce fichier.');
+    openModal('Choisir les données à importer',`
+      ${available.map(key=>`<label class="choice-row"><input type="checkbox" name="import_${key}" checked><span>${sectionLabels[key]}</span></label>`).join('')}
+      <fieldset><legend>Mode d’import</legend>
+        <label class="choice-row"><input type="radio" name="import_mode" value="merge" checked><span>Ajouter aux données existantes</span></label>
+        <label class="choice-row"><input type="radio" name="import_mode" value="replace"><span>Remplacer les données sélectionnées</span></label>
+      </fieldset>
+      <p class="muted">Les données non sélectionnées ne seront pas modifiées.</p>`,
+    data=>{
+      const mode=data.get('import_mode')||'merge';
+      available.forEach(key=>{
+        if(!data.has(`import_${key}`))return;
+        const incoming=payload[key];
+        if(mode==='replace'){state[key]=incoming;return;}
+        if(key==='exams') state.exams=mergeUnique(state.exams,incoming,examKey);
+        else if(key==='quizzes') state.quizzes=mergeUnique(state.quizzes,incoming,quizKey);
+        else if(key==='syntheses') state.syntheses=mergeUnique(state.syntheses,incoming,synthesisKey);
+        else if(key==='revisions') state.revisions=mergeDateMaps(state.revisions,incoming,item=>fingerprint([item.courseId,item.courseName,item.start,item.minutes]));
+        else if(key==='activities') state.activities=mergeDateMaps(state.activities,incoming,item=>fingerprint([item.name,item.start,item.end,item.note]));
+        else if(key==='availability') state.availability=mergeDateMaps(state.availability,incoming,item=>String(item));
+      });
+      saveState();applyTheme(state.theme||'light');renderAll();
+      alert(mode==='replace'?'Import terminé : les sections sélectionnées ont été remplacées.':'Import terminé : les données ont été ajoutées.');
+    });
   }
   catch(error){alert(`Fichier invalide : ${error.message}`);}
   event.target.value='';
 };
 document.getElementById('export-quizzes').onclick=()=>downloadJson('mes-quiz-blocus.json',{quizzes:state.quizzes});
+function csvCell(value='') {
+  const text=String(value??'');
+  return `"${text.replace(/"/g,'""')}"`;
+}
+document.getElementById('export-quizzes-csv').onclick=()=>{
+  const rows=[['titre','cours','question','bonne reponse','mauvaise 1','mauvaise 2','mauvaise 3']];
+  state.quizzes.filter(q=>q.kind!=='external').forEach(q=>{
+    (q.questions||[]).forEach(question=>{
+      const wrong=(question.options||[]).filter(option=>option!==question.answer);
+      rows.push([q.title,q.course,question.prompt,question.answer,wrong[0]||'',wrong[1]||'',wrong[2]||'']);
+    });
+  });
+  const url=URL.createObjectURL(new Blob([rows.map(row=>row.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='mes-quiz.csv';link.click();URL.revokeObjectURL(url);
+};
+document.getElementById('import-quizzes-csv').onclick=()=>document.getElementById('quiz-csv-import-file').click();
+document.getElementById('quiz-csv-import-file').onchange=async event=>{
+  const file=event.target.files[0];if(!file)return;
+  try{
+    const text=await file.text();
+    const rows=text.split(/\r?\n/).filter(Boolean).map(line=>{
+      const values=[];let current='',quoted=false;
+      for(let i=0;i<line.length;i++){
+        const char=line[i];
+        if(char==='\"'){
+          if(quoted&&line[i+1]==='\"'){current+='\"';i++;}else quoted=!quoted;
+        }else if(char===','&&!quoted){values.push(current);current='';}else current+=char;
+      }
+      values.push(current);return values;
+    });
+    const [header,...dataRows]=rows;
+    const titleIndex=header.findIndex(v=>v.trim().toLowerCase()==='titre');
+    const courseIndex=header.findIndex(v=>v.trim().toLowerCase()==='cours');
+    const promptIndex=header.findIndex(v=>v.trim().toLowerCase()==='question');
+    const answerIndex=header.findIndex(v=>v.trim().toLowerCase().includes('bonne'));
+    if(titleIndex<0||courseIndex<0||promptIndex<0||answerIndex<0)throw new Error('Colonnes CSV attendues : titre, cours, question, bonne reponse.');
+    const grouped=new Map();
+    dataRows.forEach(row=>{
+      const title=row[titleIndex]?.trim(),course=row[courseIndex]?.trim(),prompt=row[promptIndex]?.trim(),answer=row[answerIndex]?.trim();
+      if(!title||!prompt||!answer)return;
+      const wrong=row.slice(4).map(v=>v?.trim()).filter(v=>v&&v!==answer);
+      const key=`${title}\0${course}`;
+      if(!grouped.has(key))grouped.set(key,{id:uid('quiz'),title,course,questions:[]});
+      grouped.get(key).questions.push({prompt,answer,options:[answer,...wrong].sort(()=>Math.random-.5)});
+    });
+    openModal('Importer le CSV','<p>Les quiz détectés seront ajoutés aux quiz existants.</p><fieldset>'+[...grouped.values()].map((q,index)=>`<label class="choice-row"><input type="checkbox" name="csv_quiz_${index}" checked><span>${escapeHtml(q.title)}</span></label>`).join('')+'</fieldset>',
+    data=>{
+      const selected=[...grouped.values()].filter((_,index)=>data.has(`csv_quiz_${index}`));
+      state.quizzes=mergeUnique(state.quizzes,selected,quizKey);saveState();renderQuizzes();
+    });
+  }catch(error){alert(`Import CSV impossible : ${error.message}`);}
+  event.target.value='';
+};
 document.getElementById('import-quizzes').onclick=()=>document.getElementById('quiz-import-file').click();
 document.getElementById('quiz-import-file').onchange=async event=>{
   const file=event.target.files[0];if(!file)return;
@@ -995,7 +1121,8 @@ document.getElementById('quiz-import-file').onchange=async event=>{
         <label>Cours<select name="course">${state.exams.map(e=>`<option>${escapeHtml(e.name)}</option>`).join('')}</select></label>
         <p class="muted">Le fichier sera enregistré dans Blocus et ouvert depuis la carte du quiz.</p>`,
       data=>{
-        state.quizzes.push({id:uid('quiz'),title:data.get('title'),course:data.get('course'),kind:'external',htmlContent:html,htmlFilename:file.name,questions:[]});
+        const quiz={id:uid('quiz'),title:data.get('title'),course:data.get('course'),kind:'external',htmlContent:html,htmlFilename:file.name,questions:[]};
+        if(!state.quizzes.some(existing=>quizKey(existing)===quizKey(quiz))) state.quizzes.push(quiz);
         saveState();renderQuizzes();
       });
     }catch(error){alert(`Impossible de lire le HTML : ${error.message}`);}
@@ -1003,7 +1130,18 @@ document.getElementById('quiz-import-file').onchange=async event=>{
   }
   try{
     const payload=JSON.parse(await file.text());if(!Array.isArray(payload.quizzes))throw new Error('Format attendu : { "quizzes": [...] }');
-    state.quizzes=[...state.quizzes,...payload.quizzes];saveState();renderQuizzes();
+    openModal('Choisir les quiz à importer',`
+      ${payload.quizzes.map((quiz,index)=>`<label class="choice-row"><input type="checkbox" name="quiz_${index}" checked><span>${escapeHtml(quiz.title||`Quiz ${index+1}`)}</span></label>`).join('')}
+      <fieldset><legend>Mode d’import</legend>
+        <label class="choice-row"><input type="radio" name="quiz_import_mode" value="merge" checked><span>Ajouter aux quiz existants</span></label>
+        <label class="choice-row"><input type="radio" name="quiz_import_mode" value="replace"><span>Remplacer tous les quiz</span></label>
+      </fieldset>`,
+    data=>{
+      const selected=payload.quizzes.filter((_,index)=>data.has(`quiz_${index}`));
+      state.quizzes=data.get('quiz_import_mode')==='replace'?selected:mergeUnique(state.quizzes,selected,quizKey);
+      saveState();renderQuizzes();
+      alert('Quiz importés.');
+    });
   }catch(error){alert(`Import impossible : ${error.message}`);}
   event.target.value='';
 };
@@ -1015,10 +1153,231 @@ document.getElementById('import-quiz-link').onclick=()=>{
   data=>{
     const url=safeExternalUrl(data.get('url'));
     if(!url){alert('Veuillez saisir une URL http:// ou https:// valide.');return;}
-    state.quizzes.push({id:uid('quiz'),title:data.get('title'),course:data.get('course'),kind:'external',externalUrl:url,questions:[]});
+    const quiz={id:uid('quiz'),title:data.get('title'),course:data.get('course'),kind:'external',externalUrl:url,questions:[]};
+    if(!state.quizzes.some(existing=>quizKey(existing)===quizKey(quiz)))state.quizzes.push(quiz);
     saveState();renderQuizzes();
   });
 };
+let selectedClassId=null;
+let classTimerInterval=null;
+let classRealtimeChannel=null;
+let currentClasses=[];
+
+async function loadClasses(){
+  if(!currentUser)return;
+  const {data,error}=await supabase.from('classes').select('id,name,invite_code,owner_id').order('created_at',{ascending:false});
+  if(error){console.error(error);return;}
+  currentClasses=data||[];
+  document.getElementById('class-list').innerHTML=currentClasses.length?currentClasses.map(item=>`
+    <button type="button" class="class-card ${selectedClassId===item.id?'selected':''}" data-class-id="${item.id}">
+      <strong>${escapeHtml(item.name)}</strong><span>${item.owner_id===currentUser.id?'Créateur':'Membre'} · ${escapeHtml(item.invite_code)}</span>
+    </button>`).join(''):'<p class="empty">Aucune classe. Crée-en une ou rejoins une classe.</p>';
+  document.querySelectorAll('[data-class-id]').forEach(button=>button.onclick=()=>openClass(button.dataset.classId));
+}
+
+async function openClass(classId){
+  selectedClassId=classId;
+  const klass=currentClasses.find(item=>item.id===classId);
+  if(!klass)return;
+  document.getElementById('class-detail').hidden=false;
+  document.getElementById('class-detail-name').textContent=klass.name;
+  document.getElementById('class-detail-code').textContent=`Identifiant : ${klass.invite_code}`;
+  document.getElementById('class-owner-actions').innerHTML=klass.owner_id===currentUser.id
+    ? '<button data-class-rename>Modifier</button><button class="danger-action" data-class-delete>Supprimer</button>' : '';
+  document.querySelector('[data-class-rename]')?.addEventListener('click',()=>renameClass(klass));
+  document.querySelector('[data-class-delete]')?.addEventListener('click',()=>deleteClass(klass));
+  if(klass.owner_id!==currentUser.id){
+    document.getElementById('class-owner-actions').innerHTML='<button data-class-leave>Quitter la classe</button>';
+  }
+  document.querySelector('[data-class-leave]')?.addEventListener('click',()=>leaveClass(klass));
+  const code=document.getElementById('class-detail-code');
+  code.innerHTML=`Identifiant : <code>${escapeHtml(klass.invite_code)}</code> <button type="button" id="copy-class-code">Copier le code</button>`;
+  document.getElementById('copy-class-code').onclick=copyClassCode;
+  await refreshClassContent();
+  subscribeClassTimer(classId);
+}
+
+async function copyClassCode(){
+  const klass=currentClasses.find(item=>item.id===selectedClassId);
+  if(!klass)return;
+  try{
+    await navigator.clipboard.writeText(klass.invite_code);
+    const button=document.getElementById('copy-class-code');
+    if(button){button.textContent='Copié';setTimeout(()=>button.textContent='Copier le code',1500);}
+  }catch{
+    prompt('Copie l’identifiant de la classe :',klass.invite_code);
+  }
+}
+
+async function leaveClass(klass){
+  if(!confirm(`Quitter la classe « ${klass.name} » ?`))return;
+  const {error}=await supabase.rpc('leave_class',{p_class_id:klass.id});
+  if(error){alert(error.message);return;}
+  selectedClassId=null;
+  document.getElementById('class-detail').hidden=true;
+  await loadClasses();
+}
+
+async function refreshClassContent(){
+  if(!selectedClassId)return;
+  const [syntheses,quizzes,timer]=await Promise.all([
+    supabase.from('class_syntheses').select('*').eq('class_id',selectedClassId).order('created_at',{ascending:false}),
+    supabase.from('class_quizzes').select('*').eq('class_id',selectedClassId).order('created_at',{ascending:false}),
+    supabase.from('class_timer_state').select('*').eq('class_id',selectedClassId).maybeSingle()
+  ]);
+  renderClassSyntheses(syntheses.data||[]);
+  renderClassQuizzes(quizzes.data||[]);
+  applyClassTimer(timer.data);
+}
+
+function renderClassSyntheses(items){
+  const klass=currentClasses.find(item=>item.id===selectedClassId);
+  document.getElementById('class-syntheses').innerHTML=items.length?items.map(item=>{
+    const canDelete=klass?.owner_id===currentUser.id||item.uploaded_by===currentUser.id;
+    const link=safeExternalUrl(item.link);
+    return `<div class="class-resource"><div><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.course||'Sans cours')}</small>${link?`<a href="${escapeAttr(link)}" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>`:''}</div><div class="class-resource-actions"><button data-view-class-synthesis="${item.id}">Voir</button>${canDelete?`<button data-delete-class-synthesis="${item.id}">Supprimer</button>`:''}</div></div>`;
+  }).join(''):'<p class="empty">Aucune synthèse partagée.</p>';
+  document.querySelectorAll('[data-delete-class-synthesis]').forEach(button=>button.onclick=()=>deleteClassResource('class_syntheses',button.dataset.deleteClassSynthesis));
+  document.querySelectorAll('[data-view-class-synthesis]').forEach(button=>button.onclick=()=>{
+    const item=items.find(resource=>resource.id===button.dataset.viewClassSynthesis);
+    if(!item)return;
+    openModal(item.title,`
+      ${item.course?`<p><strong>Cours :</strong> ${escapeHtml(item.course)}</p>`:''}
+      ${item.notes?`<div>${escapeHtml(item.notes).replace(/\n/g,'<br>')}</div>`:'<p class="muted">Aucune note.</p>'}
+      ${safeExternalUrl(item.link)?`<p><a href="${escapeAttr(safeExternalUrl(item.link))}" target="_blank" rel="noopener noreferrer">Ouvrir le lien externe</a></p>`:''}
+      `,
+    ()=>{});
+  });
+}
+function renderClassQuizzes(items){
+  const klass=currentClasses.find(item=>item.id===selectedClassId);
+  document.getElementById('class-quizzes').innerHTML=items.length?items.map(item=>{
+    const canDelete=klass?.owner_id===currentUser.id||item.uploaded_by===currentUser.id;
+    const count=item.kind==='external'? 'Lien externe':`${(item.questions||[]).length} question(s)`;
+    return `<div class="class-resource"><div><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.course||'Sans cours')} · ${count}</small></div><div class="class-resource-actions"><button data-open-class-quiz="${item.id}">Ouvrir</button>${canDelete?`<button data-delete-class-quiz="${item.id}">Supprimer</button>`:''}</div></div>`;
+  }).join(''):'<p class="empty">Aucun quiz partagé.</p>';
+  document.querySelectorAll('[data-delete-class-quiz]').forEach(button=>button.onclick=()=>deleteClassResource('class_quizzes',button.dataset.deleteClassQuiz));
+  document.querySelectorAll('[data-open-class-quiz]').forEach(button=>button.onclick=()=>{
+    const item=items.find(resource=>resource.id===button.dataset.openClassQuiz);
+    if(!item)return;
+    if(item.source_url){const url=safeExternalUrl(item.source_url);if(url)window.open(url,'_blank','noopener,noreferrer');return;}
+    if(item.html_content){
+      openSafeHtmlPreview(item.html_content,item.title||'Aperçu HTML');
+      return;
+    }
+    openModal(item.title,`<p>${(item.questions||[]).length} question(s) partagée(s).</p>`,()=>{});
+  });
+}
+async function deleteClassResource(table,id){
+  if(!confirm('Supprimer cette ressource de la classe ?'))return;
+  const {error}=await supabase.from(table).delete().eq('id',id);
+  if(error){alert(error.message);return;}await refreshClassContent();
+}
+
+function applyClassTimer(timer){
+  clearInterval(classTimerInterval);
+  if(!timer){document.getElementById('class-timer-display').textContent='25:00';return;}
+  const tick=()=>{
+    let remaining=timer.remaining_seconds||0;
+    if(timer.running&&timer.ends_at)remaining=Math.max(0,Math.ceil((new Date(timer.ends_at)-Date.now())/1000));
+    document.getElementById('class-timer-display').textContent=`${String(Math.floor(remaining/60)).padStart(2,'0')}:${String(remaining%60).padStart(2,'0')}`;
+  };
+  tick();
+  if(timer.running)classTimerInterval=setInterval(tick,1000);
+  document.getElementById('class-timer-start').textContent=timer.running?'Pause':'Démarrer';
+}
+function subscribeClassTimer(classId){
+  classRealtimeChannel?.unsubscribe();
+  classRealtimeChannel=supabase.channel(`class-timer-${classId}`)
+    .on('postgres_changes',{event:'*',schema:'public',table:'class_timer_state',filter:`class_id=eq.${classId}`},payload=>{if(payload.new)applyClassTimer(payload.new);})
+    .subscribe();
+}
+async function updateClassTimer(action){
+  if(!selectedClassId)return;
+  const {data}=await supabase.from('class_timer_state').select('*').eq('class_id',selectedClassId).maybeSingle();
+  const timer=data||{duration_seconds:1500,remaining_seconds:1500,running:false};
+  let remaining=timer.remaining_seconds||timer.duration_seconds||1500;
+  if(timer.running&&timer.ends_at)remaining=Math.max(0,Math.ceil((new Date(timer.ends_at)-Date.now())/1000));
+  const payload={class_id:selectedClassId,duration_seconds:timer.duration_seconds||1500,remaining_seconds:remaining,running:false,ends_at:null,updated_by:currentUser.id,updated_at:new Date().toISOString()};
+  if(action==='toggle'&&!timer.running){payload.running=true;payload.ends_at=new Date(Date.now()+remaining*1000).toISOString();}
+  if(action==='reset'){payload.remaining_seconds=payload.duration_seconds;}
+  const {error}=await supabase.from('class_timer_state').upsert(payload,{onConflict:'class_id'});
+  if(error){alert(error.message);return;}applyClassTimer(payload);
+}
+document.getElementById('class-timer-start').onclick=()=>updateClassTimer('toggle');
+document.getElementById('class-timer-reset').onclick=()=>updateClassTimer('reset');
+
+document.getElementById('create-class').onclick=()=>openModal('Créer une classe',`
+  <label>Nom de la classe<input name="name" required maxlength="80"></label>`,
+  async data=>{
+    const {data:result,error}=await supabase.rpc('create_class',{p_name:data.get('name')});
+    if(error){alert(error.message);return;}await loadClasses();
+    if(result?.[0])openClass(result[0].class_id);
+  });
+document.getElementById('join-class-form').onsubmit=async event=>{
+  event.preventDefault();
+  const {data,error}=await supabase.rpc('join_class',{p_code:document.getElementById('join-class-code').value});
+  if(error){alert(error.message);return;}await loadClasses();if(data)openClass(data);
+};
+function renameClass(klass){
+  openModal('Modifier la classe',`<label>Nom de la classe<input name="name" value="${escapeAttr(klass.name)}" required maxlength="80"></label>`,
+  async data=>{
+    const {error}=await supabase.from('classes').update({name:data.get('name').trim()}).eq('id',klass.id);
+    if(error){alert(error.message);return;}await loadClasses();openClass(klass.id);
+  });
+}
+async function deleteClass(klass){
+  if(!confirm(`Supprimer définitivement la classe « ${klass.name} » ?`))return;
+  const {error}=await supabase.from('classes').delete().eq('id',klass.id);
+  if(error){alert(error.message);return;}selectedClassId=null;document.getElementById('class-detail').hidden=true;await loadClasses();
+}
+document.getElementById('share-synthesis').onclick=()=>{
+  if(!selectedClassId||!state.syntheses.length){alert('Aucune synthèse personnelle à partager.');return;}
+  openModal('Partager une synthèse',`
+    <div class="selection-actions"><button type="button" data-select-all-syntheses>Tout sélectionner</button><button type="button" data-select-none-syntheses>Tout désélectionner</button></div>
+    ${state.syntheses.map((item,index)=>`<label class="choice-row"><input type="checkbox" name="synth_${index}" checked><span>${escapeHtml(item.title)}</span></label>`).join('')}`,
+  async data=>{
+    for(const [index,item] of state.syntheses.entries()){
+      if(!data.has(`synth_${index}`))continue;
+      const {error}=await supabase.from('class_syntheses').insert({
+        class_id:selectedClassId,uploaded_by:currentUser.id,title:item.title,course:item.course,
+        notes:item.notes,link:item.link||null,storage_path:null
+      });
+      if(error){alert(`Impossible d’envoyer la synthèse : ${error.message}`);return;}
+    }
+    await refreshClassContent();
+  });
+  setTimeout(()=>{
+    document.querySelector('[data-select-all-syntheses]')?.addEventListener('click',()=>document.querySelectorAll('#modal-fields input[name^="synth_"]').forEach(input=>input.checked=true));
+    document.querySelector('[data-select-none-syntheses]')?.addEventListener('click',()=>document.querySelectorAll('#modal-fields input[name^="synth_"]').forEach(input=>input.checked=false));
+  });
+};
+document.getElementById('share-quiz').onclick=()=>{
+  if(!selectedClassId||!state.quizzes.length){alert('Aucun quiz personnel à partager.');return;}
+  openModal('Partager des quiz',`
+    <div class="selection-actions"><button type="button" data-select-all-class-quizzes>Tout sélectionner</button><button type="button" data-select-none-class-quizzes>Tout désélectionner</button></div>
+    ${state.quizzes.map((item,index)=>`<label class="choice-row"><input type="checkbox" name="quiz_${index}" checked><span>${escapeHtml(item.title)}${item.kind==='external'?' (externe)':''}</span></label>`).join('')}`,
+  async data=>{
+    for(const [index,item] of state.quizzes.entries()){
+      if(!data.has(`quiz_${index}`))continue;
+      await supabase.from('class_quizzes').insert({
+        class_id:selectedClassId,uploaded_by:currentUser.id,title:item.title,course:item.course,
+        kind:item.kind==='external'?'external':(item.kind||'quiz'),
+        source_url:item.externalUrl||null,html_content:item.htmlContent||null,questions:item.questions||[]
+      });
+    }
+    await refreshClassContent();
+  });
+  setTimeout(()=>{
+    document.querySelector('[data-select-all-class-quizzes]')?.addEventListener('click',()=>document.querySelectorAll('#modal-fields input[name^="quiz_"]').forEach(input=>input.checked=true));
+    document.querySelector('[data-select-none-class-quizzes]')?.addEventListener('click',()=>document.querySelectorAll('#modal-fields input[name^="quiz_"]').forEach(input=>input.checked=false));
+  });
+};
+async function initializeClasses(){
+  if(!currentUser)return;
+  await loadClasses();
+}
+
 applyTheme(state.theme||'light');
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 initializeTimer();
@@ -1030,6 +1389,7 @@ async function bootstrap() {
     await connectCloud();
     renderAll();
     initializeTimer();
+    await initializeClasses();
     updateTimer();
     appBootstrapped=true;
   } catch (error) {
