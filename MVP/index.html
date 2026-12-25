@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f172a">
   <title>Blocus — Planificateur d'examens</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https:; script-src-elem 'self' 'unsafe-inline' blob: https:; style-src 'self' 'unsafe-inline' blob: https:; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://esm.sh; frame-src 'self' blob:; object-src 'none'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https:; script-src-elem 'self' 'unsafe-inline' blob: https:; style-src 'self' 'unsafe-inline' blob: https:; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co https://*.storage.supabase.co wss://*.supabase.co https://esm.sh; frame-src 'self' blob:; object-src 'none'; base-uri 'self'">
   <link rel="manifest" href="blocus/manifest.webmanifest">
   <link rel="stylesheet" href="blocus/styles.css">
 </head>
@@ -20,6 +20,8 @@
       <button class="nav-item" data-view="quizzes">Quiz</button>
       <button class="nav-item" data-view="classes">Classes</button>
       <button class="nav-item" data-view="focus">Temps de travail</button>
+      <button class="nav-item" data-view="guide">Guide d'utilisation</button>
+      <button class="nav-item" data-view="settings">Paramètres</button>
     </nav>
   </aside>
 
@@ -31,14 +33,10 @@
       </div>
       <div class="topbar-actions">
         <div id="today" class="today"></div>
-        <div class="backup-actions">
-          <button type="button" id="account-button">Compte</button>
-          <button type="button" id="theme-toggle">Thème sombre</button>
-          <button type="button" id="notify-toggle">Rappels</button>
-          <button type="button" id="export-state">Exporter</button>
-          <button type="button" id="import-state">Importer</button>
-          <input id="state-import-file" type="file" accept=".json,application/json" hidden>
-        </div>
+        <button type="button" id="topbar-account" class="topbar-account" title="Ouvrir les paramètres du compte">
+          <span id="topbar-account-avatar" aria-hidden="true">?</span>
+          <span id="topbar-account-label">Non connecté</span>
+        </button>
       </div>
     </header>
     <div id="auth-status-banner" class="auth-status-banner" role="status" hidden></div>
@@ -240,24 +238,180 @@
         </div>
       </article>
     </section>
-  </main>
-  <dialog id="auth-dialog">
-    <form id="auth-form">
-      <div class="modal-head"><h2 id="auth-title">Connexion</h2><button type="button" class="icon-btn" id="auth-close">×</button></div>
-      <div id="auth-fields">
-        <label>Adresse e-mail<input id="auth-email" type="email" autocomplete="email" required></label>
-        <label>Mot de passe<input id="auth-password" type="password" autocomplete="current-password" minlength="6" required></label>
-      </div>
-      <p id="auth-message" class="muted" role="status"></p>
-      <div class="auth-actions">
-        <button class="primary" type="submit" id="auth-submit">Se connecter</button>
-        <button type="button" id="auth-mode">Créer un compte</button>
-        <button type="button" id="auth-reset">Mot de passe oublié</button>
-        <button type="button" id="account-reset">Vider mon calendrier et mes examens</button>
-      </div>
-    </form>
-  </dialog>
 
+    <section id="guide" class="view">
+      <div class="guide-header">
+        <p class="eyebrow">Mode d'emploi</p>
+        <h2>Utiliser Blocus</h2>
+        <p>Ce guide présente les principales fonctionnalités disponibles dans le MVP et explique comment les utiliser.</p>
+      </div>
+
+      <nav class="guide-toc" aria-label="Sommaire du guide">
+        <a href="#guide-demarrage">Premiers pas</a>
+        <a href="#guide-dashboard">Tableau de bord</a>
+        <a href="#guide-calendar">Calendrier & agenda</a>
+        <a href="#guide-courses">Cours & examens</a>
+        <a href="#guide-binder">Classeur</a>
+        <a href="#guide-quizzes">Quiz</a>
+        <a href="#guide-classes">Classes</a>
+        <a href="#guide-focus">Temps de travail</a>
+        <a href="#guide-account">Compte et données</a>
+      </nav>
+
+      <article class="panel guide-section" id="guide-demarrage">
+        <h3>Premiers pas</h3>
+        <ol>
+          <li>Commencez par ajouter vos examens dans <strong>Cours & examens</strong> : cours, date, difficulté et durée de travail estimée.</li>
+          <li>Passez ensuite dans <strong>Calendrier & agenda</strong> pour renseigner vos disponibilités et vos activités.</li>
+          <li>Planifiez des révisions pour obtenir un agenda adapté à vos examens.</li>
+          <li>Utilisez les autres sections pour préparer vos matières, créer des quiz et suivre vos séances.</li>
+        </ol>
+        <p class="guide-tip"><strong>Recherche rapide :</strong> appuyez sur <kbd>Ctrl</kbd> + <kbd>K</kbd> (ou <kbd>Cmd</kbd> + <kbd>K</kbd> sur macOS) pour rechercher un examen, une synthèse ou un quiz.</p>
+      </article>
+
+      <article class="panel guide-section" id="guide-dashboard">
+        <h3>Tableau de bord</h3>
+        <p>Le tableau de bord donne une vue globale de la session : statistiques, examens à venir, prochaines sessions de révision, recommandations du plan intelligent et avancement de l’apprentissage.</p>
+        <ul>
+          <li>Consultez les examens proches et les révisions déjà planifiées.</li>
+          <li>Suivez les recommandations proposées selon les dates et difficultés des examens.</li>
+          <li>L’avancement global augmente lorsque vous cochez les tâches d’apprentissage des cours.</li>
+        </ul>
+      </article>
+
+      <article class="panel guide-section" id="guide-calendar">
+        <h3>Calendrier & agenda</h3>
+        <p>Sélectionnez un jour dans le calendrier pour consulter ou modifier ses informations dans le panneau de droite.</p>
+        <ul>
+          <li><strong>Disponibilité :</strong> indiquez les créneaux où vous pouvez travailler.</li>
+          <li><strong>Activité :</strong> ajoutez un événement récurrent de votre emploi du temps, avec son nom, ses heures et une note optionnelle.</li>
+          <li><strong>Révision :</strong> planifiez une session liée à un cours, avec une heure de début et une durée.</li>
+          <li>Les plages occupées sont représentées sur l’axe horaire. Les examens sont indiqués en rouge.</li>
+        </ul>
+        <p>Les boutons Modifier et Supprimer permettent d’ajuster les activités et révisions d’un jour.</p>
+      </article>
+
+      <article class="panel guide-section" id="guide-courses">
+        <h3>Cours & examens</h3>
+        <p>Utilisez <strong>Ajouter un examen</strong> pour créer un cours/examen. Renseignez son titre, sa date, sa difficulté et le temps estimé à consacrer.</p>
+        <ul>
+          <li>Ouvrez une carte pour consulter ses informations et gérer vos tâches d’apprentissage.</li>
+          <li>Ajoutez une tâche, cochez-la lorsqu’elle est terminée et supprimez-la si nécessaire.</li>
+          <li>Modifiez ou supprimez un examen depuis ses actions.</li>
+          <li>L’avancement global du cours est calculé à partir des tâches cochées.</li>
+        </ul>
+      </article>
+
+      <article class="panel guide-section" id="guide-binder">
+        <h3>Classeur de synthèses</h3>
+        <p>Le classeur permet d’ajouter, consulter et organiser des synthèses par cours. Utilisez <strong>Ajouter une synthèse</strong>, puis renseignez les informations demandées et ajoutez le fichier correspondant lorsqu’il est possible.</p>
+        <p>Les onglets permettent de filtrer les synthèses par cours. Les actions de chaque carte servent à consulter, modifier ou supprimer une synthèse selon les options proposées.</p>
+      </article>
+
+      <article class="panel guide-section" id="guide-quizzes">
+        <h3>Quiz</h3>
+        <p><strong>Créer un quiz</strong> permet de préparer un questionnaire. Recherchez vos quiz par titre ou cours avec la barre de recherche.</p>
+        <ul>
+          <li>Répondez à un quiz pour vérifier vos connaissances et consulter son résultat.</li>
+          <li>Modifiez ou supprimez vos quiz depuis leurs cartes.</li>
+          <li>Exportez vos quiz en JSON ou CSV, ou importez-les depuis un fichier.</li>
+          <li><strong>Importer un lien</strong> permet d’intégrer un quiz partagé via un lien pris en charge.</li>
+        </ul>
+      </article>
+
+      <article class="panel guide-section" id="guide-classes">
+        <h3>Classes</h3>
+        <p>Créez une classe pour devenir propriétaire, ou rejoignez une classe existante avec son identifiant.</p>
+        <ul>
+          <li>Sélectionnez une classe pour afficher ses membres et ses ressources.</li>
+          <li>Utilisez le chrono commun pour démarrer une session à durée fixe ou réinitialiser celle-ci selon les droits disponibles.</li>
+          <li>Partagez une synthèse ou un quiz déjà enregistré dans votre espace.</li>
+          <li>Le propriétaire dispose d’actions supplémentaires pour gérer la classe et ses ressources.</li>
+        </ul>
+      </article>
+
+      <article class="panel guide-section" id="guide-focus">
+        <h3>Temps de travail</h3>
+        <p>Associez un cours et un objectif à votre séance, puis configurez une série dans <strong>Programmer ma série</strong>.</p>
+        <ol>
+          <li>Choisissez la durée de travail, la durée de pause et le nombre de cycles.</li>
+          <li>Cliquez sur <strong>Appliquer</strong>, puis sur <strong>Démarrer</strong>.</li>
+          <li>Le minuteur alterne entre travail et pause jusqu’à la fin de la série.</li>
+          <li>Utilisez <strong>Remettre à zéro</strong> pour arrêter/repartir sur une nouvelle configuration.</li>
+        </ol>
+        <p>Les séances terminées sont conservées dans l’historique des séances.</p>
+      </article>
+
+      <article class="panel guide-section" id="guide-account">
+        <h3>Compte, affichage et données</h3>
+        <ul>
+          <li>Ouvrez <strong>Paramètres</strong> pour retrouver toutes les options de compte, d’affichage, de rappels et de sauvegarde.</li>
+          <li><strong>Compte :</strong> choisissez un nom d’utilisateur lors de la création, puis connectez-vous ou réinitialisez votre mot de passe depuis la fenêtre de connexion. Le nom peut être modifié dans les paramètres du compte. La remise à zéro des données y est également disponible.</li>
+          <li><strong>Thème sombre :</strong> alternez entre l’affichage clair et sombre depuis les paramètres.</li>
+          <li><strong>Rappels :</strong> activez les notifications disponibles dans le navigateur depuis les paramètres.</li>
+          <li><strong>Exporter / Importer :</strong> sauvegardez une sélection de données dans un fichier JSON ou restaurez une sauvegarde compatible depuis les paramètres.</li>
+          <li>Une connexion peut permettre la synchronisation avec les services associés, lorsque cette fonctionnalité est disponible.</li>
+        </ul>
+      </article>
+    </section>
+
+    <section id="settings" class="view">
+      <div class="settings-header">
+        <p class="eyebrow">Préférences</p>
+        <h2>Paramètres</h2>
+        <p>Configurez l’application, vos données et les options liées à votre compte.</p>
+      </div>
+
+      <div class="settings-grid">
+        <article class="panel settings-card">
+          <h3>Compte</h3>
+          <p id="account-settings-status" class="course-meta">Vous n’êtes pas connecté.</p>
+          <div id="account-disconnected" class="account-auth-panel">
+            <label>Adresse e-mail<input id="account-login-email" type="email" autocomplete="email"></label>
+            <label id="account-username-field" hidden>Nom d’utilisateur<input id="account-login-username" type="text" autocomplete="username" minlength="2" maxlength="40"></label>
+            <label>Mot de passe<input id="account-login-password" type="password" autocomplete="current-password" minlength="6"></label>
+            <div class="settings-actions">
+              <button type="button" class="primary" id="account-submit-auth">Se connecter</button>
+              <button type="button" id="account-auth-mode">Créer un compte</button>
+            </div>
+          </div>
+          <div id="account-connected-actions" class="settings-actions" hidden>
+            <button type="button" id="account-name-edit">Modifier le nom d’utilisateur</button>
+            <button type="button" id="account-forgot-settings">Mot de passe oublié</button>
+            <button type="button" id="account-signout-settings">Se déconnecter</button>
+            <button type="button" id="account-reset-settings" class="danger-action">Vider les données du compte</button>
+          </div>
+          <p class="settings-help">La connexion permet de gérer les données synchronisées associées au compte. L’état de synchronisation est affiché par l’application.</p>
+        </article>
+
+        <article class="panel settings-card">
+          <h3>Affichage</h3>
+          <p>Choisissez le thème utilisé par l’application.</p>
+          <div class="settings-actions">
+            <button type="button" id="theme-toggle">Thème sombre</button>
+          </div>
+        </article>
+
+        <article class="panel settings-card">
+          <h3>Rappels</h3>
+          <p>Autorisez les notifications du navigateur pour recevoir les rappels de l’application.</p>
+          <div class="settings-actions">
+            <button type="button" id="notify-toggle">Activer les rappels</button>
+          </div>
+        </article>
+
+        <article class="panel settings-card">
+          <h3>Importation et exportation</h3>
+          <p>Sauvegardez une sélection de données ou restaurez un fichier Blocus compatible.</p>
+          <div class="settings-actions">
+            <button type="button" id="export-state">Exporter les données</button>
+            <button type="button" id="import-state">Importer des données</button>
+            <input id="state-import-file" type="file" accept=".json,application/json" hidden>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
   <dialog id="global-search-dialog">
     <form id="global-search-form" method="dialog">
       <div class="modal-head"><h2>Recherche globale</h2><button type="button" class="icon-btn" id="global-search-close">×</button></div>

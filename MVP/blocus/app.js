@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import * as tus from "https://esm.sh/tus-js-client@4.2.3";
 
 // Renseigne ces deux valeurs après avoir créé ton projet Supabase.
 const SUPABASE_URL = "https://wmfozmngrsloobyemmjc.supabase.co";
@@ -12,13 +13,15 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   }
 });
 const STORAGE_BUCKET = "blocus-files";
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+const TUS_UPLOAD_THRESHOLD_BYTES = 6 * 1024 * 1024;
 
 const STORAGE_KEY = 'blocus-state-v1';
 const defaultState = { exams:[], availability:{}, activities:{}, revisions:{}, syntheses:[], quizzes:[], quizAttempts:[], quizMistakes:{}, favoriteQuizzes:[], theme:'light', timerSessions:[], timerRuntime:null };
 let state = loadState();
 const now=new Date();
 let calendarCursor = new Date(now.getFullYear(),now.getMonth(),1);
-let selectedDate = null;
+let selectedDate = dateKey(now);
 let selectedBinderCourse = null;
 let appBootstrapped=false;
 let saveTimer=null;
@@ -273,6 +276,13 @@ document.querySelectorAll('.nav-item').forEach(button => button.addEventListener
   button.classList.add('active');
   document.getElementById(button.dataset.view).classList.add('active');
   document.getElementById('page-title').textContent=button.textContent;
+  if(button.dataset.view==='calendar'){
+    const today=new Date();
+    selectedDate=dateKey(today);
+    calendarCursor=new Date(today.getFullYear(),today.getMonth(),1);
+    renderCalendar();
+    renderDayDetails();
+  }
 }));
 
 const globalSearchDialog=document.getElementById('global-search-dialog');
@@ -418,11 +428,17 @@ document.getElementById('prev-month').onclick=()=>{calendarCursor.setMonth(calen
 document.getElementById('next-month').onclick=()=>{calendarCursor.setMonth(calendarCursor.getMonth()+1);renderCalendar();};
 
 const modal=document.getElementById('modal');
-function openModal(title,fields,submit) {
+function openModal(title,fields,submit,options={}) {
   document.getElementById('modal-title').textContent=title;
   document.getElementById('modal-fields').innerHTML=fields;
   modal.showModal();
-  document.getElementById('modal-form').onsubmit=e=>{e.preventDefault();const data=new FormData(e.target);modal.close();submit(data);};
+  document.getElementById('modal-form').onsubmit=async e=>{
+    e.preventDefault();
+    const data=new FormData(e.target);
+    if(!options.keepOpen)modal.close();
+    const result=await submit(data);
+    if(options.keepOpen && result!==false)modal.close();
+  };
 }
 document.getElementById('close-modal').onclick=()=>modal.close();
 document.getElementById('modal-cancel').onclick=()=>modal.close();
@@ -666,24 +682,71 @@ function renderBinder() {
 document.getElementById('add-synthesis').onclick=()=>openModal('Ajouter une synthèse',`
   <label>Titre<input name="title" required></label><label>Cours<select name="course">${state.exams.map(e=>`<option>${escapeHtml(e.name)}</option>`).join('')}</select></label>
   <label>Lien vers la synthèse (optionnel)<input type="url" name="link" placeholder="https://..."></label>
-  <label>Ou fichier (optionnel)<input type="file" name="file" accept=".pdf,.doc,.docx,image/*,text/*"></label><label>Notes<textarea name="notes"></textarea></label>`,
+  <label>Ou fichier (optionnel)<input type="file" name="file" accept=".pdf,.doc,.docx,image/*,text/*"></label><label>Notes<textarea name="notes"></textarea></label>
+  <div id="synthesis-upload-progress" class="upload-progress" hidden role="progressbar" aria-label="Progression de l’envoi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div><span>0 %</span></div>`,
   async data=>{
     const file=document.querySelector('#modal-fields input[type=file]').files[0],id=file?uid('file'):null;
     const enteredLink=(data.get('link')||'').trim();
     const link=enteredLink?safeExternalUrl(enteredLink):null;
-    if(enteredLink && !link) { alert('Veuillez saisir un lien http:// ou https:// valide.'); return; }
+    if(enteredLink && !link) { alert('Veuillez saisir un lien http:// ou https:// valide.'); return false; }
     const synthesis={id:uid('synth'),title:data.get('title'),course:data.get('course'),notes:data.get('notes'),filename:file?.name||null,fileId:id,fileType:file?.type||'',storagePath:null,link:link||null};
     if(file){
+      if(file.size>MAX_UPLOAD_BYTES){alert('Ce fichier dépasse la limite applicative de 50 Mo.');return false;}
       const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-      if(!currentUser){alert('Connecte-toi pour téléverser un fichier.');return;}
+      if(!currentUser){alert('Connecte-toi pour téléverser un fichier.');return false;}
       const storagePath=`${currentUser.id}/syntheses/${synthesis.id}/${safeName}`;
-      const { error } = await supabase.storage.from(STORAGE_BUCKET).upload(storagePath,file,{upsert:true,contentType:file.type||"application/octet-stream"});
-      if(error){alert(`Impossible d'envoyer le fichier : ${error.message}`);return;}
+      const progress=document.getElementById('synthesis-upload-progress');
+      if(progress){progress.hidden=false;progress.querySelector('div').style.width='0%';progress.querySelector('span').textContent='0 %';progress.setAttribute('aria-valuenow','0');}
+      let uploadError=null;
+      if(file.size<=TUS_UPLOAD_THRESHOLD_BYTES){
+        const { error }=await supabase.storage.from(STORAGE_BUCKET).upload(storagePath,file,{upsert:true,contentType:file.type||"application/octet-stream"});
+        uploadError=error;
+        if(progress){progress.querySelector('div').style.width='100%';progress.querySelector('span').textContent='100 %';progress.setAttribute('aria-valuenow','100');}
+      }else{
+        try{await uploadResumable(storagePath,file,percent=>{
+          if(!progress)return;
+          progress.querySelector('div').style.width=`${percent}%`;
+          progress.querySelector('span').textContent=`${percent} %`;
+          progress.setAttribute('aria-valuenow',String(percent));
+        });}
+        catch(error){uploadError=error;}
+      }
+      if(uploadError){alert(`Impossible d'envoyer le fichier : ${uploadError.message}`);return false;}
       synthesis.storagePath=storagePath;
     }
     state.syntheses.push(synthesis);
     saveState();renderBinder();renderDashboard();
+  },{keepOpen:true});
+
+async function uploadResumable(storagePath,file,onProgress){
+  const {data:{session},error:sessionError}=await supabase.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!session)throw new Error('Connexion requise pour téléverser un fichier.');
+  const projectRef=new URL(SUPABASE_URL).hostname.split('.')[0];
+  const endpoint=`https://${projectRef}.storage.supabase.co/storage/v1/upload/resumable`;
+  await new Promise((resolve,reject)=>{
+    const upload=new tus.Upload(file,{
+      endpoint,
+      retryDelays:[0,3000,5000,10000,20000],
+      headers:{authorization:`Bearer ${session.access_token}`,apikey:SUPABASE_ANON_KEY,'x-upsert':'true'},
+      uploadDataDuringCreation:true,
+      removeFingerprintOnSuccess:true,
+      chunkSize:6*1024*1024,
+      metadata:{
+        bucketName:STORAGE_BUCKET,
+        objectName:storagePath,
+        contentType:file.type||"application/octet-stream",
+        cacheControl:"3600"
+      },
+      onError:reject,
+      onProgress:(bytesUploaded,bytesTotal)=>{
+        onProgress?.(bytesTotal?Math.round(bytesUploaded/bytesTotal*100):0);
+      },
+      onSuccess:resolve
+    });
+    upload.findPreviousUploads().then(previous=>{if(previous.length)upload.resumeFromPreviousUpload(previous[0]);upload.start();}).catch(reject);
   });
+}
 
 function quizCourseKey(course) {
   const normalized=(course||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -943,11 +1006,19 @@ document.getElementById('theme-toggle').onclick=()=>{state.theme=state.theme==='
 document.getElementById('notify-toggle').onclick=async()=>{
   if(!('Notification' in window)){alert('Les notifications ne sont pas prises en charge par ce navigateur.');return;}
   const permission=await Notification.requestPermission();
-  if(permission==='granted') new Notification('Blocus',{body:'Les rappels sont activés pour cette session.'});
+  if(permission==='granted'){
+    document.getElementById('notify-toggle').textContent='Rappels activés';
+    new Notification('Blocus',{body:'Les rappels sont activés pour cette session.'});
+  }else if(permission==='denied'){
+    document.getElementById('notify-toggle').textContent='Rappels bloqués';
+  }
 };
-const authDialog=document.getElementById('auth-dialog');
+if('Notification' in window && Notification.permission==='granted'){
+  document.getElementById('notify-toggle').textContent='Rappels activés';
+}else if('Notification' in window && Notification.permission==='denied'){
+  document.getElementById('notify-toggle').textContent='Rappels bloqués';
+}
 let authCreateMode=false;
-function setAuthMessage(message,isError=false){const el=document.getElementById('auth-message');el.textContent=message||'';el.style.color=isError?'var(--danger)': 'var(--muted)';}
 function userIdentity(user){
   return user?.email
     || user?.user_metadata?.email
@@ -956,71 +1027,104 @@ function userIdentity(user){
     || user?.id
     || '';
 }
-function renderAuthDialog(){
-  if(!authDialog.open)return;
-  setAuthMessage('');
-  if(currentUser) document.getElementById('auth-fields').innerHTML=`<p>Connecté avec <strong>${escapeHtml(userIdentity(currentUser))}</strong></p><button type="button" id="auth-signout" class="primary">Se déconnecter</button>`;
-  else document.getElementById('auth-fields').innerHTML=`<label>Adresse e-mail<input id="auth-email" type="email" autocomplete="email" required></label><label>Mot de passe<input id="auth-password" type="password" autocomplete="current-password" minlength="6" required></label>`;
-  document.getElementById('auth-signout')?.addEventListener('click',async()=>{await supabase.auth.signOut();currentUser=null;authDialog.close();location.reload();});
+function usernameFor(user){
+  return user?.user_metadata?.username
+    || user?.user_metadata?.display_name
+    || user?.user_metadata?.full_name
+    || user?.email?.split('@')[0]
+    || 'Utilisateur';
 }
-async function openAuthDialog(){
-  if(!currentUser){
-    const {data:{session}}=await supabase.auth.getSession();
-    currentUser=session?.user||null;
-  }
-  authDialog.showModal();
-  renderAuthDialog();
-}
-document.getElementById('account-button').onclick=openAuthDialog;
-document.getElementById('auth-close').onclick=()=>authDialog.close();
-document.getElementById('auth-mode').onclick=()=>{
+document.getElementById('account-auth-mode').onclick=()=>{
   authCreateMode=!authCreateMode;
-  document.getElementById('auth-title').textContent=authCreateMode?'Créer un compte':'Connexion';
-  document.getElementById('auth-submit').textContent=authCreateMode?'Créer mon compte':'Se connecter';
-  document.getElementById('auth-mode').textContent=authCreateMode?'Retour à la connexion':'Créer un compte';
+  document.getElementById('account-username-field').hidden=!authCreateMode;
+  document.getElementById('account-submit-auth').textContent=authCreateMode?'Créer mon compte':'Se connecter';
+  document.getElementById('account-auth-mode').textContent=authCreateMode?'Retour à la connexion':'Créer un compte';
 };
-document.getElementById('auth-form').addEventListener('submit',async event=>{
-  event.preventEvent?.();
-  event.preventDefault();
+document.getElementById('account-submit-auth').onclick=async()=>{
   if(currentUser)return;
-  const email=document.getElementById('auth-email')?.value.trim();
-  const password=document.getElementById('auth-password')?.value;
-  if(!email||!password)return;
-  setAuthMessage('Connexion en cours…');
+  const email=document.getElementById('account-login-email').value.trim();
+  const password=document.getElementById('account-login-password').value;
+  const username=document.getElementById('account-login-username').value.trim();
+  if(!email||!password)return alert('Saisis ton adresse e-mail et ton mot de passe.');
+  if(authCreateMode&&username.length<2)return alert('Saisis un nom d’utilisateur d’au moins 2 caractères.');
   const result=authCreateMode
-    ? await supabase.auth.signUp({email,password})
+    ? await supabase.auth.signUp({email,password,options:{data:{username,display_name:username}}})
     : await supabase.auth.signInWithPassword({email,password});
-  if(result.error){setAuthMessage(result.error.message,true);return;}
-  if(authCreateMode && result.data.session===null){setAuthMessage('Compte créé. Vérifie ton e-mail pour confirmer l’inscription.',false);return;}
-  authDialog.close();
+  if(result.error){alert(result.error.message);return;}
+  if(authCreateMode && result.data.session===null){alert('Compte créé. Vérifie ton e-mail pour confirmer l’inscription.');return;}
   location.reload();
-});
-document.getElementById('auth-reset').onclick=async()=>{
-  const email=document.getElementById('auth-email')?.value.trim();
-  if(!email){setAuthMessage('Saisis ton adresse e-mail puis recommence.',true);return;}
+};
+async function requestPasswordReset(){
+  const email=(currentUser?userIdentity(currentUser):document.getElementById('account-login-email').value).trim();
+  if(!email){alert('Saisis ton adresse e-mail puis recommence.');return;}
   const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.href});
-  setAuthMessage(error?error.message:( 'E-mail de réinitialisation envoyé.'),Boolean(error));
-};
-document.getElementById('account-reset').onclick=()=>{
-  if(!currentUser){setAuthMessage('Connecte-toi avant de vider les données du compte.',true);return;}
-  if(!confirm('Vider les examens, le calendrier et les révisions de ce compte ? Cette action est irréversible.'))return;
-  state={...normalizeLoadedState(defaultState),exams:[],availability:{},activities:{},revisions:{}};
-  persistLocalState();
-  saveState();
-  renderAll();
-  setAuthMessage('Les examens et les données du calendrier ont été vidés.');
-};
+  alert(error?error.message:'E-mail de réinitialisation envoyé.');
+}
+document.getElementById('account-forgot-settings').onclick=requestPasswordReset;
 supabase.auth.onAuthStateChange((event,session)=>{
   currentUser=session?.user||null;
-  const button=document.getElementById('account-button');
-  if(button) button.textContent=currentUser?(userIdentity(currentUser)||'Compte'):'Compte';
+  document.getElementById('account-disconnected').hidden=Boolean(currentUser);
+  document.getElementById('account-connected-actions').hidden=!currentUser;
+  const accountStatus=document.getElementById('account-settings-status');
+  if(accountStatus) accountStatus.textContent=currentUser?`${usernameFor(currentUser)} · ${userIdentity(currentUser)} (connecté)`:'Vous n’êtes pas connecté.';
+  const topbarAccount=document.getElementById('topbar-account');
+  const topbarLabel=document.getElementById('topbar-account-label');
+  const topbarAvatar=document.getElementById('topbar-account-avatar');
+  if(topbarAccount&&topbarLabel&&topbarAvatar){
+    topbarAccount.hidden=false;
+    if(currentUser){
+      const name=usernameFor(currentUser);
+      topbarLabel.textContent=name;
+      topbarAvatar.textContent=name.slice(0,1)||'?';
+      topbarAccount.title=`${name} · ${userIdentity(currentUser)} — Ouvrir les paramètres du compte`;
+    }else{
+      topbarLabel.textContent='Non connecté';
+      topbarAvatar.textContent='?';
+      topbarAccount.title='Ouvrir les paramètres du compte';
+    }
+  }
   if(!currentUser){
     showAuthStatus('Tu es déconnecté. Les données affichées peuvent provenir de cet appareil ; reconnecte-toi pour synchroniser.',true);
   }else{
     showAuthStatus('');
   }
-  renderAuthDialog();
 });
+
+document.getElementById('account-signout-settings').onclick=async()=>{
+  const {error}=await supabase.auth.signOut();
+  if(error){alert(error.message);return;}
+  currentUser=null;
+  location.reload();
+};
+document.getElementById('topbar-account').onclick=()=>{
+  document.querySelector('.nav-item[data-view="settings"]')?.click();
+};
+document.getElementById('account-name-edit').onclick=async()=>{
+  if(!currentUser)return;
+  const username=prompt('Nom d’utilisateur',usernameFor(currentUser));
+  if(username===null)return;
+  const trimmed=username.trim();
+  if(trimmed.length<2){alert('Le nom d’utilisateur doit contenir au moins 2 caractères.');return;}
+  const {error}=await supabase.auth.updateUser({data:{username:trimmed,display_name:trimmed}});
+  if(error){alert(error.message);return;}
+  currentUser={...currentUser,user_metadata:{...(currentUser.user_metadata||{}),username:trimmed,display_name:trimmed}};
+  const accountStatus=document.getElementById('account-settings-status');
+  if(accountStatus) accountStatus.textContent=`${trimmed} · ${userIdentity(currentUser)} (connecté)`;
+  document.getElementById('topbar-account-label').textContent=trimmed;
+  document.getElementById('topbar-account-avatar').textContent=trimmed.slice(0,1)||'?';
+  document.getElementById('topbar-account').title=`${trimmed} · ${userIdentity(currentUser)} — Ouvrir les paramètres du compte`;
+};
+
+function resetAccountData(){
+  if(!currentUser){alert('Connecte-toi avant de vider les données du compte.');return;}
+  if(!confirm('Vider les examens, le calendrier et les révisions de ce compte ? Cette action est irréversible.'))return;
+  state={...normalizeLoadedState(defaultState),exams:[],availability:{},activities:{},revisions:{}};
+  persistLocalState();
+  saveState();
+  renderAll();
+  alert('Les examens et les données du calendrier ont été vidés.');
+}
+document.getElementById('account-reset-settings').onclick=resetAccountData;
 
 document.getElementById('export-state').onclick=()=>{
   openModal('Exporter une sélection',`
@@ -1212,6 +1316,12 @@ async function loadClasses(){
 }
 
 async function openClass(classId){
+  if(selectedClassId===classId){
+    selectedClassId=null;
+    document.getElementById('class-detail').hidden=true;
+    await loadClasses();
+    return;
+  }
   selectedClassId=classId;
   const klass=currentClasses.find(item=>item.id===classId);
   if(!klass)return;
