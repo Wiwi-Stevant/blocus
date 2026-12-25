@@ -138,17 +138,19 @@ function saveState() {
   if (applyingRemoteState) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
-    if(!currentUser) return;
     try {
+      const {data:{session},error:sessionError}=await supabase.auth.getSession();
+      if(sessionError) throw sessionError;
+      if(!session){throw new Error("Connexion requise.");}
       const { error } = await supabase.from("user_app_state").upsert({
-        user_id: currentUser.id,
+        user_id: session.user.id,
         payload: sanitizeForCloud(state),
         updated_at: new Date().toISOString()
       });
       if (error) throw error;
     } catch (error) {
       console.error("Impossible de synchroniser Supabase", error);
-      alert("La sauvegarde en ligne a échoué. Tes changements restent conservés sur cet appareil.");
+      alert("La sauvegarde a échoué. Vérifie ta connexion internet et que tu sois connecté.");
     }
   }, 350);
 }
@@ -1008,11 +1010,11 @@ document.getElementById('account-reset').onclick=()=>{
   renderAll();
   setAuthMessage('Les examens et les données du calendrier ont été vidés.');
 };
-supabase.auth.onAuthStateChange((event,user)=>{
-  currentUser=user;
+supabase.auth.onAuthStateChange((event,session)=>{
+  currentUser=session?.user||null;
   const button=document.getElementById('account-button');
-  if(button) button.textContent=user?(userIdentity(user)||'Compte'):'Compte';
-  if(!user){
+  if(button) button.textContent=currentUser?(userIdentity(currentUser)||'Compte'):'Compte';
+  if(!currentUser){
     showAuthStatus('Tu es déconnecté. Les données affichées peuvent provenir de cet appareil ; reconnecte-toi pour synchroniser.',true);
   }else{
     showAuthStatus('');
@@ -1451,7 +1453,7 @@ async function initializeClasses(){
 }
 
 applyTheme(state.theme||'light');
-if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./blocus/sw.js').catch(()=>{});
 initializeTimer();
 
 async function bootstrap() {
