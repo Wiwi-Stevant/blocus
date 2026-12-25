@@ -292,6 +292,9 @@ body[data-theme="dark"] .class-detail .danger-action { color:#ff9a9a;border-colo
 .synthesis-preview { display:block; width:100%; height:100%; border:1px solid var(--border); border-radius:8px; object-fit:contain; background:white; }
 #modal:has(.docx-preview) { width:min(96vw,1400px); max-width:96vw; height:92vh; max-height:92vh; }
 #modal:has(.docx-preview) #modal-fields { height:calc(92vh - 90px); }
+#modal:has(iframe) { width:min(96vw,1400px); max-width:96vw; height:92vh; max-height:92vh; }
+#modal:has(iframe) #modal-fields { height:calc(92vh - 110px); max-height:none; overflow:hidden; }
+#modal:has(iframe) iframe { width:100% !important; height:100% !important; }
 .docx-preview { height:100%; overflow:auto; padding:24px; background:white; text-align:left; }
 @media (max-width:700px){ #modal:has(.synthesis-preview) { width:98vw; max-width:98vw; height:94vh; max-height:94vh; } #modal:has(.synthesis-preview) #modal-fields { height:calc(94vh - 90px); } .synthesis-preview { height:100%; } }
 .form-grid { display:grid; gap:12px; }

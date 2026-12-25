@@ -213,13 +213,10 @@ function safeExternalUrl(value) {
   } catch { return null; }
 }
 
-function openSafeHtmlPreview(html,title='Aperçu HTML') {
-  const url=URL.createObjectURL(new Blob([String(html||'')],{type:'text/html'}));
-  openModal(title,`
-    <p class="muted">Prévisualisation isolée : les scripts HTML sont désactivés.</p>
-    <iframe title="${escapeAttr(title)}" sandbox="" referrerpolicy="no-referrer" src="${escapeAttr(url)}" style="width:100%;height:min(65vh,620px);border:1px solid var(--border);border-radius:8px;background:white"></iframe>`,
-  ()=>{});
-  setTimeout(()=>URL.revokeObjectURL(url),60000);
+function openImportedHtml(html) {
+  const url=URL.createObjectURL(new Blob([String(html||'')],{type:'text/html;charset=utf-8'}));
+  window.open(url,'_blank','noopener,noreferrer');
+  setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
 }
 
 function timeToMinutes(time) {
@@ -740,7 +737,7 @@ function renderQuizzes() {
       const url=safeExternalUrl(quiz.externalUrl);
       if(url)window.open(url,'_blank','noopener,noreferrer');
     }else if(quiz.htmlContent){
-      openSafeHtmlPreview(quiz.htmlContent,quiz.title||'Aperçu HTML');
+      openImportedHtml(quiz.htmlContent);
     }
   });
   document.querySelectorAll('[data-favorite]').forEach(b=>b.onclick=()=>{
@@ -1325,7 +1322,7 @@ function renderClassQuizzes(items){
     if(!item)return;
     if(item.source_url){const url=safeExternalUrl(item.source_url);if(url)window.open(url,'_blank','noopener,noreferrer');return;}
     if(item.html_content){
-      openSafeHtmlPreview(item.html_content,item.title||'Aperçu HTML');
+      openImportedHtml(item.html_content);
       return;
     }
     openModal(item.title,`<p>${(item.questions||[]).length} question(s) partagée(s).</p>`,()=>{});
