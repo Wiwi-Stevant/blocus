@@ -1,0 +1,34 @@
+.app-shell { min-height: 100vh; display: grid; grid-template-columns: 240px 1fr; }
+.sidebar { background: #0f172a; color: #fff; padding: 24px 16px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; margin: 0 8px 24px; }
+.brand span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #6366f1; }
+.sidebar nav { display: grid; gap: 6px; }
+.nav-item { border: 0; background: transparent; color: #cbd5e1; text-align: left; padding: 11px 12px; border-radius: 8px; cursor: pointer; }
+.nav-item.active, .nav-item:hover { background: #1e293b; color: #fff; }
+main { min-width: 0; }
+.topbar { height: 92px; padding: 18px 28px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e2e8f0; background: #fff; }
+.topbar h1 { margin: 2px 0 0; font-size: 26px; }
+.eyebrow { margin: 0; color: #64748b; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
+.content { padding: 28px; }
+.panel { max-width: 980px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 24px; box-shadow: 0 8px 24px rgba(15,23,42,.06); }
+.panel h2 { margin-top: 0; }
+.warning { border-color: #f59e0b; background: #fffbeb; margin-bottom: 18px; }
+.auth-panel { max-width: 440px; margin-bottom: 18px; }
+.auth-panel form { display: grid; gap: 14px; }
+.auth-panel label { display: grid; gap: 6px; }
+.auth-panel input { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; }
+button { font: inherit; }
+.topbar button, .auth-panel button { border: 0; border-radius: 8px; background: #4f46e5; color: #fff; padding: 10px 14px; cursor: pointer; }
+.status-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 22px; }
+.status-grid div { display: grid; gap: 4px; padding: 16px; border-radius: 10px; background: #f8fafc; }
+.status-grid span { color: #64748b; font-size: 14px; }
+@media (max-width: 760px) {
+  .app-shell { grid-template-columns: 1fr; }
+  .sidebar { padding: 12px; }
+  .brand { margin-bottom: 12px; }
+  .sidebar nav { display: flex; overflow-x: auto; }
+  .nav-item { white-space: nowrap; }
+  .topbar { height: auto; padding: 16px 20px; }
+  .content { padding: 20px; }
+  .status-grid { grid-template-columns: 1fr; }
+}
