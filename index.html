@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f172a">
   <title>Blocus — Planificateur d'examens</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://esm.sh; script-src-elem 'self' https://esm.sh; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://esm.sh; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh; script-src-elem 'self' 'unsafe-inline' https://esm.sh; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://esm.sh; frame-src 'self' blob:; object-src 'none'; base-uri 'self'">
   <link rel="manifest" href="blocus/manifest.webmanifest">
   <link rel="stylesheet" href="blocus/styles.css">
 </head>
@@ -41,6 +41,7 @@
         </div>
       </div>
     </header>
+    <div id="auth-status-banner" class="auth-status-banner" role="status" hidden></div>
 
     <section id="dashboard" class="view active">
       <div class="stats" id="stats"></div>
@@ -212,11 +213,19 @@
             <h3>Chrono commun</h3>
             <div class="shared-timer">
               <strong id="class-timer-display">25:00</strong>
+              <div id="class-timer-duration-controls" class="class-timer-duration" hidden>
+                <label>Durée (minutes)<input id="class-timer-duration" type="number" min="1" max="180" value="25"></label>
+                <button type="button" id="class-timer-duration-save">Modifier</button>
+              </div>
               <div class="timer-actions">
                 <button class="primary" id="class-timer-start">Démarrer</button>
                 <button id="class-timer-reset">Remise à zéro</button>
               </div>
             </div>
+          </article>
+          <article>
+            <h3>Membres <span id="class-member-count" class="count-badge">0</span></h3>
+            <div id="class-members" class="class-members"></div>
           </article>
           <article>
             <h3>Synthèses</h3>

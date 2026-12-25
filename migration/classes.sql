@@ -105,7 +105,22 @@ create policy "Class owner deletes class"
 
 drop policy if exists "Members read membership" on public.class_members;
 create policy "Members read membership"
-  on public.class_members for select using (user_id=auth.uid() or public.is_class_owner(class_id));
+  on public.class_members for select using (
+    user_id=auth.uid()
+    or public.is_class_member(class_id)
+  );
+
+drop policy if exists "Class members read each other's profiles" on public.profiles;
+create policy "Class members read each other's profiles"
+  on public.profiles for select using (
+    id=auth.uid()
+    or exists (
+      select 1
+      from public.class_members cm
+      where cm.user_id=profiles.id
+        and public.is_class_member(cm.class_id)
+    )
+  );
 
 drop policy if exists "Owner deletes membership" on public.class_members;
 create policy "Owner deletes membership"
@@ -227,6 +242,33 @@ begin
 end;
 $$;
 
+create or replace function public.set_class_timer_duration(p_class_id uuid, p_duration_seconds integer)
+returns void
+language plpgsql
+security definer
+set search_path=public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required';
+  end if;
+  if not public.is_class_owner(p_class_id) then
+    raise exception 'Only the class creator can change the timer duration';
+  end if;
+  if p_duration_seconds < 60 or p_duration_seconds > 10800 then
+    raise exception 'Duration must be between 1 and 180 minutes';
+  end if;
+  update public.class_timer_state
+  set duration_seconds=p_duration_seconds,
+      remaining_seconds=p_duration_seconds,
+      running=false,
+      ends_at=null,
+      updated_by=auth.uid(),
+      updated_at=now()
+  where class_id=p_class_id;
+end;
+$$;
+
 do $$
 begin
   if not exists (
@@ -235,6 +277,7 @@ begin
 end $$;
 
 grant select, insert, update, delete on public.classes to authenticated;
+grant select on public.profiles to authenticated;
 grant select, insert, delete on public.class_members to authenticated;
 grant select, insert, delete on public.class_syntheses to authenticated;
 grant select, insert, delete on public.class_quizzes to authenticated;
@@ -242,6 +285,7 @@ grant select, insert, update on public.class_timer_state to authenticated;
 grant execute on function public.create_class(text) to authenticated;
 grant execute on function public.join_class(text) to authenticated;
 grant execute on function public.leave_class(uuid) to authenticated;
+grant execute on function public.set_class_timer_duration(uuid,integer) to authenticated;
 grant execute on function public.is_class_member(uuid) to authenticated;
 grant execute on function public.is_class_owner(uuid) to authenticated;
 

@@ -3,7 +3,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // Renseigne ces deux valeurs après avoir créé ton projet Supabase.
 const SUPABASE_URL = "https://wmfozmngrsloobyemmjc.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_X5dYhk1iRHqs9cgz78zp_A_HIp7wctS";
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+    storage: window.localStorage
+  }
+});
 const STORAGE_BUCKET = "blocus-files";
 
 const STORAGE_KEY = 'blocus-state-v1';
@@ -18,6 +25,14 @@ let saveTimer=null;
 let applyingRemoteState=false;
 let realtimeChannel=null;
 let currentUser=null;
+
+function showAuthStatus(message='',isError=false) {
+  const banner=document.getElementById('auth-status-banner');
+  if(!banner)return;
+  banner.hidden=!message;
+  banner.textContent=message;
+  banner.dataset.error=isError?'true':'false';
+}
 
 async function connectCloud() {
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
@@ -934,12 +949,28 @@ document.getElementById('notify-toggle').onclick=async()=>{
 const authDialog=document.getElementById('auth-dialog');
 let authCreateMode=false;
 function setAuthMessage(message,isError=false){const el=document.getElementById('auth-message');el.textContent=message||'';el.style.color=isError?'var(--danger)': 'var(--muted)';}
-function openAuthDialog(){
-  authDialog.showModal();
+function userIdentity(user){
+  return user?.email
+    || user?.user_metadata?.email
+    || user?.new_email
+    || user?.phone
+    || user?.id
+    || '';
+}
+function renderAuthDialog(){
+  if(!authDialog.open)return;
   setAuthMessage('');
-  if(currentUser) document.getElementById('auth-fields').innerHTML=`<p>Connecté avec <strong>${escapeHtml(currentUser.email||currentUser.id)}</strong></p><button type="button" id="auth-signout" class="primary">Se déconnecter</button>`;
+  if(currentUser) document.getElementById('auth-fields').innerHTML=`<p>Connecté avec <strong>${escapeHtml(userIdentity(currentUser))}</strong></p><button type="button" id="auth-signout" class="primary">Se déconnecter</button>`;
   else document.getElementById('auth-fields').innerHTML=`<label>Adresse e-mail<input id="auth-email" type="email" autocomplete="email" required></label><label>Mot de passe<input id="auth-password" type="password" autocomplete="current-password" minlength="6" required></label>`;
   document.getElementById('auth-signout')?.addEventListener('click',async()=>{await supabase.auth.signOut();currentUser=null;authDialog.close();location.reload();});
+}
+async function openAuthDialog(){
+  if(!currentUser){
+    const {data:{session}}=await supabase.auth.getSession();
+    currentUser=session?.user||null;
+  }
+  authDialog.showModal();
+  renderAuthDialog();
 }
 document.getElementById('account-button').onclick=openAuthDialog;
 document.getElementById('auth-close').onclick=()=>authDialog.close();
@@ -983,7 +1014,13 @@ document.getElementById('account-reset').onclick=()=>{
 supabase.auth.onAuthStateChange((event,user)=>{
   currentUser=user;
   const button=document.getElementById('account-button');
-  if(button) button.textContent=user?(user.email||'Compte'):'Compte';
+  if(button) button.textContent=user?(userIdentity(user)||'Compte'):'Compte';
+  if(!user){
+    showAuthStatus('Tu es déconnecté. Les données affichées peuvent provenir de cet appareil ; reconnecte-toi pour synchroniser.',true);
+  }else{
+    showAuthStatus('');
+  }
+  renderAuthDialog();
 });
 
 document.getElementById('export-state').onclick=()=>{
@@ -1193,8 +1230,34 @@ async function openClass(classId){
   const code=document.getElementById('class-detail-code');
   code.innerHTML=`Identifiant : <code>${escapeHtml(klass.invite_code)}</code> <button type="button" id="copy-class-code">Copier le code</button>`;
   document.getElementById('copy-class-code').onclick=copyClassCode;
+  await renderClassMembers(classId);
+  const canEditTimer=klass.owner_id===currentUser.id;
+  document.getElementById('class-timer-duration-controls').hidden=!canEditTimer;
   await refreshClassContent();
   subscribeClassTimer(classId);
+}
+
+async function renderClassMembers(classId){
+  const {data:members,error}=await supabase
+    .from('class_members')
+    .select('user_id,role,joined_at')
+    .eq('class_id',classId)
+    .order('joined_at',{ascending:true});
+  if(error){console.error(error);return;}
+  const ids=(members||[]).map(member=>member.user_id);
+  let profiles=[];
+  if(ids.length){
+    const {data,error:profilesError}=await supabase.from('profiles').select('id,display_name').in('id',ids);
+    if(profilesError)console.error(profilesError);
+    profiles=data||[];
+  }
+  const names=new Map(profiles.map(profile=>[profile.id,profile.display_name]));
+  document.getElementById('class-member-count').textContent=String((members||[]).length);
+  document.getElementById('class-members').innerHTML=(members||[]).length?(members||[]).map(member=>{
+    const name=names.get(member.user_id)||(member.user_id===currentUser.id?(currentUser.email||'Moi'):`Membre ${member.user_id.slice(0,8)}`);
+    const role=member.role==='owner'?'Créateur':'Membre';
+    return `<div class="class-member"><strong>${escapeHtml(name)}</strong><small>${role}</small></div>`;
+  }).join(''):'<p class="empty">Aucun membre.</p>';
 }
 
 async function copyClassCode(){
@@ -1277,6 +1340,8 @@ async function deleteClassResource(table,id){
 function applyClassTimer(timer){
   clearInterval(classTimerInterval);
   if(!timer){document.getElementById('class-timer-display').textContent='25:00';return;}
+  const duration=Math.max(1,Math.round((timer.duration_seconds||1500)/60));
+  document.getElementById('class-timer-duration').value=String(duration);
   const tick=()=>{
     let remaining=timer.remaining_seconds||0;
     if(timer.running&&timer.ends_at)remaining=Math.max(0,Math.ceil((new Date(timer.ends_at)-Date.now())/1000));
@@ -1297,6 +1362,15 @@ async function updateClassTimer(action){
   const {data}=await supabase.from('class_timer_state').select('*').eq('class_id',selectedClassId).maybeSingle();
   const timer=data||{duration_seconds:1500,remaining_seconds:1500,running:false};
   let remaining=timer.remaining_seconds||timer.duration_seconds||1500;
+  if(action==='duration'){
+    const minutes=Number(document.getElementById('class-timer-duration').value);
+    if(!Number.isFinite(minutes)||minutes<1||minutes>180){alert('Choisis une durée entre 1 et 180 minutes.');return;}
+    const seconds=Math.round(minutes*60);
+    const {error}=await supabase.rpc('set_class_timer_duration',{p_class_id:selectedClassId,p_duration_seconds:seconds});
+    if(error){alert(error.message);return;}
+    await refreshClassContent();
+    return;
+  }
   if(timer.running&&timer.ends_at)remaining=Math.max(0,Math.ceil((new Date(timer.ends_at)-Date.now())/1000));
   const payload={class_id:selectedClassId,duration_seconds:timer.duration_seconds||1500,remaining_seconds:remaining,running:false,ends_at:null,updated_by:currentUser.id,updated_at:new Date().toISOString()};
   if(action==='toggle'&&!timer.running){payload.running=true;payload.ends_at=new Date(Date.now()+remaining*1000).toISOString();}
@@ -1306,6 +1380,7 @@ async function updateClassTimer(action){
 }
 document.getElementById('class-timer-start').onclick=()=>updateClassTimer('toggle');
 document.getElementById('class-timer-reset').onclick=()=>updateClassTimer('reset');
+document.getElementById('class-timer-duration-save').onclick=()=>updateClassTimer('duration');
 
 document.getElementById('create-class').onclick=()=>openModal('Créer une classe',`
   <label>Nom de la classe<input name="name" required maxlength="80"></label>`,
@@ -1385,7 +1460,11 @@ initializeTimer();
 async function bootstrap() {
   try {
     const {data:{session}}=await supabase.auth.getSession();
-    if(!session){renderAll();initializeTimer();updateTimer();openAuthDialog();appBootstrapped=true;return;}
+    if(!session){
+      currentUser=null;
+      showAuthStatus('Tu es déconnecté. Les données affichées peuvent provenir de cet appareil ; reconnecte-toi pour synchroniser.',true);
+      renderAll();initializeTimer();updateTimer();openAuthDialog();appBootstrapped=true;return;
+    }
     await connectCloud();
     renderAll();
     initializeTimer();
