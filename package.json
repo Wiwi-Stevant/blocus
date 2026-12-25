@@ -1,0 +1,7 @@
+{
+  "name": "blocus-static-deploy",
+  "private": true,
+  "scripts": {
+    "build": "test -f MVP/index.html"
+  }
+}
